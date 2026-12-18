@@ -8,6 +8,7 @@
       <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
       <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
       <java.version>25</java.version>
+      <jri.library.path>Rlibraries/rJava/jri</jri.library.path>
    </properties>
    <build>
       <plugins>
@@ -18,7 +19,7 @@
             <configuration>
                <executable>java</executable>
                <arguments>
-                  <argument>-Djava.library.path=Rlibraries/rJava/jri</argument>
+                  <argument>-Djava.library.path=${jri.library.path}</argument>
                   <argument>-classpath</argument>            
                   <classpath />
                   <argument>coda.gui.CoDaPackMain</argument>
