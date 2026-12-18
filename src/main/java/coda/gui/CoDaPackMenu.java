@@ -35,6 +35,7 @@ import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -71,6 +72,12 @@ public class CoDaPackMenu extends JMenuBar {
     String nomPersonalDirectory = "menus_personalitzables";
 
     public HashMap<String,String> item_key = new HashMap<>();
+    // Ids of the items defined in codapack_structure.yaml. These items use
+    // their id as action command, because several items share the same text.
+    public HashSet<String> item_ids = new HashSet<>();
+    // Items marked "testing: true" in codapack_structure.yaml, shown only when
+    // the testing option is on.
+    private final ArrayList<JMenuItem> testingItems = new ArrayList<>();
 
     public JMenu menuFile;
     public final String ITEM_FILE = "File";
@@ -176,7 +183,8 @@ public class CoDaPackMenu extends JMenuBar {
             @Override
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 JMenuItem jMenuItem = (JMenuItem) evt.getSource();
-                String title = jMenuItem.getText();
+                // The id for items defined in the YAML menu, the text otherwise
+                String title = jMenuItem.getActionCommand();
                 for (CoDaPackMenuListener e : listeners) {
                     e.menuItemClicked(title);
                 }
@@ -325,7 +333,10 @@ public class CoDaPackMenu extends JMenuBar {
         copyRecentFiles();
         loadRecentFiles();
     }
-    public void fill_menu(JMenu super_menu, JSONArray json_array) throws JSONException{
+    // Returns true when every item of the menu is a testing item.
+    public boolean fill_menu(JMenu super_menu, JSONArray json_array) throws JSONException{
+        int children = 0;
+        int testingChildren = 0;
         for(int i=0;i<json_array.length();i++){
             if(json_array.get(i) instanceof String){
                 super_menu.addSeparator();
@@ -338,6 +349,7 @@ public class CoDaPackMenu extends JMenuBar {
                 JSONObject json_obj = json_submenu.getJSONObject(name);
                 String id = json_obj.getString("id");
                 item_key.put(name, id);
+                item_ids.add(id);
                 JMenuItem mi = new JMenuItem();
                 if(!CoDaPackMain.R_available && isRDependentMenuId(id)){
                     mi.setEnabled(false);
@@ -401,18 +413,40 @@ public class CoDaPackMenu extends JMenuBar {
                         
                     }
                 }
-                addJMenuItem(super_menu, mi, name);  
+                addJMenuItem(super_menu, mi, name);
+                mi.setActionCommand(id);
+                children++;
+                if(json_obj.optBoolean("testing", false)){
+                    testingItems.add(mi);
+                    testingChildren++;
+                }
 
                 //System.out.println(name + "item menu");
             }else{
                 JMenu sub_menu = new JMenu(name);
-                fill_menu(sub_menu, json_submenu.getJSONArray(name));
+                children++;
+                if(fill_menu(sub_menu, json_submenu.getJSONArray(name))){
+                    markTesting(sub_menu, name);
+                    testingChildren++;
+                }
                 super_menu.add(sub_menu);
-                
-                //System.out.println(name + "Array");
             }
         }
+        return children > 0 && testingChildren == children;
+    }
 
+    private void markTesting(JMenu menu, String name){
+        menu.setText(name + " [testing]");
+        testingItems.add(menu);
+    }
+
+    // Shows or hides the features under development.
+    public void setTestingVisible(boolean visible){
+        for(JMenuItem item : testingItems){
+            item.setVisible(visible);
+        }
+        revalidate();
+        repaint();
     }
     public CoDaPackMenu(CoDaPackMain mainApp){
 
@@ -534,7 +568,9 @@ public class CoDaPackMenu extends JMenuBar {
                 JSONObject json_item = json_array.getJSONObject(i);
                 String name_item = (String)json_item.keys().next();
                 JMenu menu_item = new JMenu(name_item);
-                fill_menu(menu_item, json_item.getJSONArray(name_item));
+                if(fill_menu(menu_item, json_item.getJSONArray(name_item))){
+                    markTesting(menu_item, name_item);
+                }
                 add(menu_item);
             }
          
@@ -549,6 +585,7 @@ public class CoDaPackMenu extends JMenuBar {
         addJMenuItem(menuHelp, itemAbout, ITEM_ABOUT);
         addJMenuItem(menuHelp, itemR_Test, R_TEST);
         add(menuHelp);
+        setTestingVisible(CoDaPackConf.testing);
 
 
 /*

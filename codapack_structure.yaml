@@ -206,6 +206,7 @@ CoDaPack Menu:
             - Penalized Regression (Lasso):
                 - X composition, Y real:
                     id: "LassoCoDaExplanatoryReal"
+                    testing: true
                     code: "r"
                     script: "cdp_lasso_regularization.R"
                     options: ["2selectors"]
@@ -224,6 +225,7 @@ CoDaPack Menu:
                         - boolean: "Fitted values"
                 - X composition, Y category:
                     id: "LassoCoDaExplanatoryCategorical"
+                    testing: true
                     code: "r"
                     script: "cdp_lasso_regularization.R"
                     options: ["groups"]

@@ -51,6 +51,52 @@ public class MenuStructureTest {
         }
     }
 
+    /** Every item of the menu definition: maps with an "id". */
+    public static List<Map<?, ?>> menuItems() throws IOException {
+        Object menu;
+        try (Reader reader = Files.newBufferedReader(MENU_FILE, StandardCharsets.UTF_8)) {
+            menu = new Yaml().load(reader);
+        }
+        List<Map<?, ?>> items = new ArrayList<>();
+        collectItems(menu, items);
+        return items;
+    }
+
+    private static void collectItems(Object node, List<Map<?, ?>> items) {
+        if (node instanceof Map<?, ?> map) {
+            if (map.containsKey("id")) {
+                items.add(map);
+            }
+            map.values().forEach(v -> collectItems(v, items));
+        } else if (node instanceof List<?> list) {
+            list.forEach(v -> collectItems(v, items));
+        }
+    }
+
+    @Test
+    void menuIdsAreUnique() throws IOException {
+        // Menu items are dispatched by id, because several items share a name.
+        Set<String> seen = new TreeSet<>();
+        Set<String> duplicated = new TreeSet<>();
+        for (Map<?, ?> item : menuItems()) {
+            String id = String.valueOf(item.get("id"));
+            if (!seen.add(id)) {
+                duplicated.add(id);
+            }
+        }
+        assertTrue(duplicated.isEmpty(), "Duplicated menu ids: " + duplicated);
+    }
+
+    @Test
+    void testingFlagIsBoolean() throws IOException {
+        for (Map<?, ?> item : menuItems()) {
+            if (item.containsKey("testing")) {
+                assertTrue(item.get("testing") instanceof Boolean,
+                        item.get("id") + ": testing must be true or false");
+            }
+        }
+    }
+
     @Test
     void menuReferencesRScripts() throws IOException {
         assertFalse(menuScripts().isEmpty(), "No R scripts found in " + MENU_FILE);
