@@ -39,6 +39,15 @@
          </plugin>
          
          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-surefire-plugin</artifactId>
+            <version>3.5.2</version>
+            <configuration>
+               <argLine>-Djava.awt.headless=true</argLine>
+            </configuration>
+         </plugin>
+
+         <plugin>
             <artifactId>maven-assembly-plugin</artifactId>
             <version>3.7.1</version>
             <configuration>
@@ -67,6 +76,12 @@
       </plugins>
    </build>
    <dependencies>
+      <dependency>
+         <groupId>org.junit.jupiter</groupId>
+         <artifactId>junit-jupiter</artifactId>
+         <version>5.11.4</version>
+         <scope>test</scope>
+      </dependency>
       <dependency>
          <groupId>javax.json</groupId>
          <artifactId>javax.json-api</artifactId>
