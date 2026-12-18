@@ -203,6 +203,43 @@ CoDaPack Menu:
                             name: "Explanatory partition"
                             selector: "X"
                         - boolean: "Fitted values"
+            - Penalized Regression (Lasso):
+                - X composition, Y real:
+                    id: "LassoCoDaExplanatoryReal"
+                    code: "r"
+                    script: "cdp_lasso_regularization.R"
+                    options: ["2selectors"]
+                    textA: "Explanatory composition"
+                    textB: "Response variable"
+                    controls:
+                        - select:
+                            name: "Method"
+                            values: ["Log-contrast (zero-sum)", "CLR"]
+                        - select:
+                            name: "Lambda"
+                            values: ["1-SE rule", "Minimum CV error"]
+                        - numeric:
+                            name: "CV folds"
+                            value: 10
+                        - boolean: "Fitted values"
+                - X composition, Y category:
+                    id: "LassoCoDaExplanatoryCategorical"
+                    code: "r"
+                    script: "cdp_lasso_regularization.R"
+                    options: ["groups"]
+                    textA: "Explanatory composition"
+                    textB: "Response variable"
+                    controls:
+                        - select:
+                            name: "Method"
+                            values: ["Log-contrast (zero-sum)", "CLR"]
+                        - select:
+                            name: "Lambda"
+                            values: ["1-SE rule", "Minimum CV error"]
+                        - numeric:
+                            name: "CV folds"
+                            value: 10
+                        - boolean: "Fitted values"
             - Cluster:
                 - K-means:
                     id: "KMeans"
