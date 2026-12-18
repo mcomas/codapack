@@ -4,18 +4,28 @@
 #   X      composition (n x D, positive parts)
 #   Y      one real response (menu "X composition, Y real"), or
 #   GROUP  a categorical response with two categories (menu "X composition, Y category")
-#   V1     method: "Log-contrast (zero-sum)" or "CLR"
+#   V1     method: "L1-clr", "CoDa L1" or "L1-plr"
 #   V2     lambda: "1-SE rule" or "Minimum CV error"
 #   V3     number of cross-validation folds
 #   V4     add fitted values
 #
-# Log-contrast lasso (Lin, Shi, Feng and Li, 2014, Biometrika 101(4)):
-#   min_{a, b}  loss(y, a + log(X) b) + lambda * sum(|b|)   subject to   sum(b) = 0,
-# solved exactly by accelerated proximal gradient (FISTA). With the zero-sum
-# constraint the model is a log-contrast: it does not depend on the closure of
-# X, and the parts with non-zero coefficient are the selected ones.
+# All methods fit  eta = b0 + <beta, x>_A = b0 + sum_j b_j clr_j(x),  where
+# b = clr(beta) are the clr coefficients (they sum to zero), and differ in the
+# compositional norm of beta used as penalty (Saperas-Riera, Mateu-Figueras and
+# Martin-Fernandez, 2024, Mathematics 12(9):1388). With beta* = log(beta):
+#   L1-clr   sum_j |beta*_j - mean(beta*)| = sum_j |b_j|
+#            (zero-sum log-contrast lasso, Lin et al., 2014)
+#   CoDa L1  sum_j |beta*_j - median(beta*)|
+#   L1-plr   1/(D-1) sum_{i<j} |beta*_i - beta*_j|
+#            (Saperas-Riera, Mateu-Figueras and Martin-Fernandez, 2023)
+# The loss is the mean squared error / 2 (gaussian) or the mean negative
+# log-likelihood (binomial), as in glmnet, so lambda is on the glmnet scale.
 #
-# CLR lasso: ordinary lasso (glmnet) on the clr coordinates of X.
+# CoDa L1 is solved with glmnet on clr(x): clr rows sum to zero, so adding a
+# constant m to all coefficients does not change the fit, and the lasso
+# penalty sum_j |beta*_j - m| is minimised at m = median(beta*).
+# L1-clr and L1-plr are solved exactly with an accelerated proximal gradient
+# algorithm (FISTA), whose proximal steps have closed forms.
 
 cdp_check = function(){
   if(!exists('X')) return("No data has been selected")
@@ -39,21 +49,51 @@ cdp_check = function(){
   if(V3 > nrow(X)) return("There are fewer observations than cross-validation folds")
 }
 
-# argmin_b 0.5 * ||b - v||^2 + lambda * ||b||_1  subject to  sum(b) = 0.
-# The solution is b_j = S(v_j - mu, lambda), where S is soft-thresholding and
-# mu solves sum_j S(v_j - mu, lambda) = 0, a piecewise linear, non-increasing
-# function of mu; mu is found exactly between two of its knots.
-cdp_zero_sum_prox = function(v, lambda){
-  knots = sort(c(v - lambda, v + lambda))
+#### Penalties and their proximal operators ####
+# prox(v, t) = argmin_b 0.5 * ||b - v||^2 + t * penalty(b), for zero-sum v.
+
+# L1-clr: penalty sum|b_j| subject to sum(b) = 0. The solution is
+# b_j = S(v_j - mu, t), with S the soft-thresholding and mu the root of the
+# piecewise linear, non-increasing function sum_j S(v_j - mu, t), found
+# exactly between two of its knots.
+cdp_penalty_zero_sum = function(b) sum(abs(b))
+cdp_prox_zero_sum = function(v, t){
+  knots = sort(c(v - t, v + t))
   d = outer(v, knots, "-")
-  f = colSums(pmax(d - lambda, 0) - pmax(-d - lambda, 0))
+  f = colSums(pmax(d - t, 0) - pmax(-d - t, 0))
   i = max(which(f >= 0))
   mu = knots[i]
   if(f[i] > 0 && i < length(knots)){
     mu = knots[i] + f[i] * (knots[i + 1] - knots[i]) / (f[i] - f[i + 1])
   }
   w = v - mu
-  sign(w) * pmax(abs(w) - lambda, 0)
+  sign(w) * pmax(abs(w) - t, 0)
+}
+
+# L1-plr: penalty 1/(D-1) sum_{i<j} |b_i - b_j| = sum_k w_k b_(k), with b_(k)
+# sorted increasingly and w_k = (2k - D - 1)/(D - 1). The proximal point keeps
+# the order of v: it is the isotonic (non-decreasing) regression of the sorted
+# v_(k) - t * w_k. It also keeps the mean, so b stays zero-sum.
+cdp_plr_weights = function(D) (2 * seq_len(D) - D - 1) / (D - 1)
+cdp_penalty_plr = function(b) sum(cdp_plr_weights(length(b)) * sort(b))
+cdp_prox_plr = function(v, t){
+  o = order(v)
+  u = v[o] - t * cdp_plr_weights(length(v))
+  b = numeric(length(v))
+  b[o] = stats::isoreg(seq_along(u), u)$yf
+  b
+}
+
+# Smallest lambda for which all coefficients are zero, given the gradient g
+# of the loss at b = 0 (sum(g) = 0).
+cdp_lambda_max = function(g, method){
+  if(method == 'L1-clr') return((max(g) - min(g)) / 2)
+  # L1-plr: -g / lambda must be a subgradient at 0, i.e. a flow on the
+  # complete graph with capacities 1/(D-1): the sum of the k largest
+  # entries of -g is at most lambda * k (D - k) / (D - 1) for every k.
+  D = length(g)
+  k = seq_len(D - 1)
+  max(cumsum(sort(-g, decreasing = TRUE))[k] * (D - 1) / (k * (D - k)))
 }
 
 cdp_mean_loss = function(y, eta, family){
@@ -61,11 +101,12 @@ cdp_mean_loss = function(y, eta, family){
   mean(log1p(exp(-abs(eta))) + pmax(eta, 0) - y * eta)
 }
 
-# Log-contrast lasso for one lambda, warm-started at (a, b).
-cdp_fit_zero_sum = function(Z, y, family, lambda, a, b, L, maxit = 20000, tol = 1e-7){
+#### FISTA solver for one lambda, warm-started at (a, b) ####
+cdp_fit_prox = function(Z, y, family, lambda, a, b, L, prox, penalty,
+                        maxit = 20000, tol = 1e-7){
   n = nrow(Z)
   step = 1 / L
-  objective = function(a, b) cdp_mean_loss(y, a + drop(Z %*% b), family) + lambda * sum(abs(b))
+  objective = function(a, b) cdp_mean_loss(y, a + drop(Z %*% b), family) + lambda * penalty(b)
   a_old = a; b_old = b; a_y = a; b_y = b; s = 1
   obj_old = objective(a, b)
   for(it in 1:maxit){
@@ -73,7 +114,7 @@ cdp_fit_zero_sum = function(Z, y, family, lambda, a, b, L, maxit = 20000, tol = 
     mu = if(family == 'gaussian') eta else plogis(eta)
     r = mu - y
     a_new = a_y - step * mean(r)
-    b_new = cdp_zero_sum_prox(b_y - step * drop(crossprod(Z, r)) / n, step * lambda)
+    b_new = prox(b_y - step * drop(crossprod(Z, r)) / n, step * lambda)
     obj_new = objective(a_new, b_new)
     if(obj_new > obj_old){
       # Restart the momentum when the objective increases
@@ -85,37 +126,38 @@ cdp_fit_zero_sum = function(Z, y, family, lambda, a, b, L, maxit = 20000, tol = 
     b_y = b_new + (s - 1) / s_new * (b_new - b_old)
     change = max(abs(c(a_new - a_old, b_new - b_old)))
     a_old = a_new; b_old = b_new; s = s_new
-    converged = change <= tol * max(1, max(abs(b_new)))
     obj_old = obj_new
-    if(converged) return(list(a = a_new, b = b_new, converged = TRUE))
+    if(change <= tol * max(1, max(abs(b_new)))) return(list(a = a_new, b = b_new, converged = TRUE))
   }
   list(a = a_old, b = b_old, converged = FALSE)
 }
 
-cdp_lambda_path = function(Z, y, family, nlambda = 50){
-  n = nrow(Z)
+cdp_null_model = function(y, family){
   a0 = if(family == 'gaussian') mean(y) else qlogis(mean(y))
-  mu0 = if(family == 'gaussian') rep(a0, n) else rep(mean(y), n)
-  g = drop(crossprod(Z, mu0 - y)) / n
-  # Smallest lambda with all coefficients zero: |g_j + mu| <= lambda for some mu
-  lambda_max = (max(g) - min(g)) / 2
-  ratio = if(n > ncol(Z)) 1e-3 else 1e-2
-  lambda_max * exp(seq(0, log(ratio), length.out = nlambda))
+  list(a0 = a0, mu0 = if(family == 'gaussian') mean(y) else mean(y))
 }
 
-cdp_path_zero_sum = function(Z, y, family, lambda){
-  # Lipschitz constant of the gradient on the zero-sum subspace, where the
-  # coefficients live: Z b = (Z - rowMeans(Z)) b when sum(b) = 0. It does not
-  # depend on the closure of X, so neither does the fit.
-  L = svd(cbind(1, Z - rowMeans(Z)), nu = 0, nv = 0)$d[1]^2 / nrow(Z)
+cdp_lambda_path = function(Z, y, family, method, nlambda = 50){
+  n = nrow(Z)
+  g = drop(crossprod(Z, cdp_null_model(y, family)$mu0 - y)) / n
+  ratio = if(n > ncol(Z)) 1e-3 else 1e-2
+  cdp_lambda_max(g, method) * exp(seq(0, log(ratio), length.out = nlambda))
+}
+
+# Z: centred clr coordinates (rows and columns sum to zero).
+cdp_path_prox = function(Z, y, family, lambda, method){
+  prox = if(method == 'L1-clr') cdp_prox_zero_sum else cdp_prox_plr
+  penalty = if(method == 'L1-clr') cdp_penalty_zero_sum else cdp_penalty_plr
+  # Lipschitz constant of the gradient of the loss
+  L = svd(cbind(1, Z), nu = 0, nv = 0)$d[1]^2 / nrow(Z)
   if(family == 'binomial') L = L / 4
-  a = if(family == 'gaussian') mean(y) else qlogis(mean(y))
+  a = cdp_null_model(y, family)$a0
   b = rep(0, ncol(Z))
   A = numeric(length(lambda))
   B = matrix(0, ncol(Z), length(lambda), dimnames = list(colnames(Z), NULL))
   converged = logical(length(lambda))
   for(k in seq_along(lambda)){
-    fit = cdp_fit_zero_sum(Z, y, family, lambda[k], a, b, L)
+    fit = cdp_fit_prox(Z, y, family, lambda[k], a, b, L, prox, penalty)
     a = A[k] = fit$a
     b = B[,k] = fit$b
     converged[k] = fit$converged
@@ -123,11 +165,11 @@ cdp_path_zero_sum = function(Z, y, family, lambda){
   list(a0 = A, beta = B, lambda = lambda, converged = converged)
 }
 
-cdp_cv_zero_sum = function(Z, y, family, lambda, foldid){
+cdp_cv_prox = function(Z, y, family, lambda, method, foldid){
   K = max(foldid)
   errors = sapply(1:K, function(k){
     train = foldid != k
-    fit = cdp_path_zero_sum(Z[train,,drop = FALSE], y[train], family, lambda)
+    fit = cdp_path_prox(Z[train,,drop = FALSE], y[train], family, lambda, method)
     eta = sweep(Z[!train,,drop = FALSE] %*% fit$beta, 2, fit$a0, "+")
     # Mean squared error (gaussian) or binomial deviance per observation
     apply(eta, 2, function(e) 2 * cdp_mean_loss(y[!train], e, family))
@@ -135,12 +177,23 @@ cdp_cv_zero_sum = function(Z, y, family, lambda, foldid){
   list(cvm = rowMeans(errors), cvsd = apply(errors, 1, sd) / sqrt(K))
 }
 
+# Groups of parts whose coefficients are equal (up to tol), as text lines.
+cdp_equal_groups = function(b, parts, tol = 1e-8){
+  o = order(b)
+  scale = max(1, abs(b))
+  group = cumsum(c(TRUE, diff(b[o]) > tol * scale))
+  sapply(split(o, group), function(i){
+    sprintf("  %10.6f: %s", mean(b[i]), paste(parts[i], collapse = ', '))
+  })
+}
+
 cdp_analysis = function(){
-  method_zero_sum = V1 == 'Log-contrast (zero-sum)'
+  method = V1
   use_1se = V2 == '1-SE rule'
   nfolds = V3
   parts = colnames(X)
   n = nrow(X)
+  D = ncol(X)
 
   if(exists('GROUP')){
     family = 'binomial'
@@ -161,72 +214,89 @@ cdp_analysis = function(){
   set.seed(1234567)
   foldid = sample(rep(1:nfolds, length.out = n))
 
-  if(method_zero_sum){
-    method_text = "Method: log-contrast lasso with zero-sum constraint (Lin et al., 2014)"
-    lX = log(X)
-    centers = colMeans(lX)
-    Z = sweep(lX, 2, centers)
-    colnames(Z) = parts
-    lambda = cdp_lambda_path(Z, y, family)
-    fit = cdp_path_zero_sum(Z, y, family, lambda)
-    cv = cdp_cv_zero_sum(Z, y, family, lambda, foldid)
-    cvm = cv$cvm; cvsd = cv$cvsd
-    BETA = fit$beta
-    # Intercept on the scale of log(X)
-    A0 = fit$a0 - drop(centers %*% BETA)
-    n_not_converged = sum(!fit$converged)
-    coef_label = 'Log-contrast coefficient'
-  }else{
-    method_text = "Method: lasso on clr coordinates (glmnet)"
-    Z = coda.base::coordinates(X, 'clr')
-    colnames(Z) = parts
-    cvfit = glmnet::cv.glmnet(Z, y, family = family, foldid = foldid, standardize = FALSE,
+  CLR = coda.base::coordinates(X, 'clr')
+  colnames(CLR) = parts
+
+  if(method == 'CoDa L1'){
+    method_text = "Method: CoDa L1, penalty on the deviations of the log-coefficients from their median"
+    cvfit = glmnet::cv.glmnet(CLR, y, family = family, foldid = foldid, standardize = FALSE,
                               type.measure = if(family == 'gaussian') 'mse' else 'deviance')
     lambda = cvfit$lambda
     cvm = cvfit$cvm; cvsd = cvfit$cvsd
-    BETA = as.matrix(cvfit$glmnet.fit$beta)
+    # glmnet coefficients are beta* - median(beta*); clr representative:
+    GAMMA = as.matrix(cvfit$glmnet.fit$beta)
+    BETA = sweep(GAMMA, 2, colMeans(GAMMA))
     A0 = cvfit$glmnet.fit$a0
     n_not_converged = 0
-    coef_label = 'clr coefficient'
+  }else{
+    method_text = if(method == 'L1-clr'){
+      "Method: L1-clr, zero-sum log-contrast lasso (penalty on the clr coefficients)"
+    }else{
+      "Method: L1-plr, penalty on all pairwise log-ratios of the coefficients"
+    }
+    centers = colMeans(CLR)
+    Z = sweep(CLR, 2, centers)
+    lambda = cdp_lambda_path(Z, y, family, method)
+    fit = cdp_path_prox(Z, y, family, lambda, method)
+    cv = cdp_cv_prox(Z, y, family, lambda, method, foldid)
+    cvm = cv$cvm; cvsd = cv$cvsd
+    BETA = fit$beta
+    # Intercept for the uncentred clr coordinates
+    A0 = fit$a0 - drop(centers %*% BETA)
+    n_not_converged = sum(!fit$converged)
   }
+  rownames(BETA) = parts
 
   i_min = which.min(cvm)
   i_1se = min(which(cvm <= cvm[i_min] + cvsd[i_min]))
   i_sel = if(use_1se) i_1se else i_min
   beta = BETA[, i_sel]
   a0 = A0[i_sel]
-  selected = parts[abs(beta) > 1e-10]
 
-  eta = a0 + drop(if(method_zero_sum) log(X) %*% beta else Z %*% beta)
+  eta = a0 + drop(CLR %*% beta)
   fitted_values = if(family == 'gaussian') eta else plogis(eta)
 
   coefficients = data.frame(term = c('(Intercept)', parts),
-                            coefficient = c(a0, beta))
+                            clr.coefficient = c(a0, beta))
   coef_table = data.frame(Term = c('(Intercept)', parts),
-                          Coefficient = sprintf("%.6f", c(a0, beta)))
-  names(coef_table)[2] = coef_label
+                          'clr coefficient' = sprintf("%.6f", c(a0, beta)),
+                          check.names = FALSE)
 
   text_output = c(
     "LASSO REGRESSION WITH A COMPOSITIONAL EXPLANATORY VARIABLE",
     method_text,
     response_text,
-    sprintf("Observations: %d, parts: %d, cross-validation folds: %d", n, ncol(X), nfolds),
+    sprintf("Observations: %d, parts: %d, cross-validation folds: %d", n, D, nfolds),
     "",
     sprintf("lambda with minimum CV error: %.6g (%s %.6g)", lambda[i_min], error_name, cvm[i_min]),
     sprintf("lambda with the 1-SE rule:    %.6g (%s %.6g)", lambda[i_1se], error_name, cvm[i_1se]),
     sprintf("Selected lambda: %.6g (%s)", lambda[i_sel], if(use_1se) "1-SE rule" else "minimum CV error"),
     "",
-    sprintf("Coefficients at the selected lambda:"),
+    "Coefficients at the selected lambda (clr coefficients, they sum to zero):",
     capture.output(print(coef_table, row.names = FALSE, right = FALSE)),
-    "",
-    sprintf("Selected parts (non-zero coefficient): %s",
-            if(length(selected) > 0) paste(selected, collapse = ', ') else "none"))
-  if(method_zero_sum){
+    "")
+
+  if(method == 'L1-clr'){
+    selected = parts[abs(beta) > 1e-10]
     text_output = c(text_output,
-                    sprintf("Sum of the coefficients of the parts: %.2g", sum(beta)))
-  }else{
+      sprintf("Selected parts (non-zero coefficient): %s",
+              if(length(selected) > 0) paste(selected, collapse = ', ') else "none"))
+  }
+  if(method == 'CoDa L1'){
+    gamma = GAMMA[, i_sel]
+    at_median = parts[abs(gamma) <= 1e-10]
+    off_median = parts[abs(gamma) > 1e-10]
     text_output = c(text_output,
-                    "Coefficients refer to clr coordinates; they are not a sparse log-contrast.")
+      sprintf("Parts with coefficient equal to the median (%.6f): %s", -mean(gamma),
+              if(length(at_median) > 0) paste(at_median, collapse = ', ') else "none"),
+      sprintf("Parts with coefficient different from the median: %s",
+              if(length(off_median) > 0) paste(off_median, collapse = ', ') else "none"))
+  }
+  if(method == 'L1-plr'){
+    groups = cdp_equal_groups(beta, parts)
+    text_output = c(text_output,
+      sprintf("Groups of parts with equal coefficient (%d groups):", length(groups)),
+      groups)
   }
   if(n_not_converged > 0){
     text_output = c(text_output, "",
@@ -239,12 +309,12 @@ cdp_analysis = function(){
   oldpar <- par(mfrow = c(1, 2), mar = c(4.5, 4.5, 2, 1))
   loglambda = log(lambda)
   matplot(loglambda, t(BETA), type = 'l', lty = 1, lwd = 1.2,
-          col = seq_len(nrow(BETA)), xlab = 'log(lambda)', ylab = coef_label,
-          main = 'Coefficient path')
+          col = seq_len(D), xlab = 'log(lambda)', ylab = 'clr coefficient',
+          main = sprintf('Coefficient path (%s)', method))
   abline(v = loglambda[i_sel], lty = 2)
   abline(h = 0, col = 'grey')
-  if(nrow(BETA) <= 12){
-    legend('topright', legend = parts, col = seq_len(nrow(BETA)), lty = 1, cex = 0.7, bty = 'n')
+  if(D <= 12){
+    legend('topright', legend = parts, col = seq_len(D), lty = 1, cex = 0.7, bty = 'n')
   }
   plot(loglambda, cvm, pch = 20, col = 'red', ylim = range(c(cvm - cvsd, cvm + cvsd)),
        xlab = 'log(lambda)', ylab = error_name, main = 'Cross-validation')

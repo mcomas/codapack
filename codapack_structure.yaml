@@ -214,7 +214,7 @@ CoDaPack Menu:
                     controls:
                         - select:
                             name: "Method"
-                            values: ["Log-contrast (zero-sum)", "CLR"]
+                            values: ["L1-clr", "CoDa L1", "L1-plr"]
                         - select:
                             name: "Lambda"
                             values: ["1-SE rule", "Minimum CV error"]
@@ -232,7 +232,7 @@ CoDaPack Menu:
                     controls:
                         - select:
                             name: "Method"
-                            values: ["Log-contrast (zero-sum)", "CLR"]
+                            values: ["L1-clr", "CoDa L1", "L1-plr"]
                         - select:
                             name: "Lambda"
                             values: ["1-SE rule", "Minimum CV error"]
