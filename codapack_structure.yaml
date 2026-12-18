@@ -197,7 +197,7 @@ CoDaPack Menu:
                     script: "cdp_classification_coda_explanatory.R"
                     options: ["2selectors"]
                     textA: "Explanatory variables"
-                    textB: "Response variable"
+                    textB: "Response counts (one per category)"
                     controls:
                         - basis: 
                             name: "Explanatory partition"

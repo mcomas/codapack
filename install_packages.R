@@ -19,6 +19,7 @@ required_packages = c(
   'fpc',
   'cluster',
   'MASS',
+  'nnet',
   'knitr'
 )
 
