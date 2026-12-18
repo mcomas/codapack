@@ -1,0 +1,53 @@
+cff-version: 1.2.0
+message: "If you use CoDaPack, please cite it using the preferred citation below."
+title: "CoDaPack"
+abstract: >-
+  CoDaPack is a free, stand-alone and multi-platform software for the
+  analysis of compositional data. It offers a menu-driven interface to
+  log-ratio transformations, descriptive statistics, plots (ternary
+  diagrams, biplots, balance dendrograms), multivariate methods and
+  regression models, with analyses implemented in Java and R.
+type: software
+authors:
+  - family-names: "Comas-Cufí"
+    given-names: "Marc"
+    affiliation: "University of Girona"
+    orcid: "https://orcid.org/0000-0001-9759-0622"
+  - family-names: "Thió-Henestrosa"
+    given-names: "Santiago"
+    affiliation: "University of Girona"
+repository-code: "https://github.com/mcomas/codapack"
+license: GPL-3.0-or-later
+version: "2.03.11"
+keywords:
+  - compositional data
+  - log-ratio analysis
+  - statistics
+  - graphical user interface
+preferred-citation:
+  type: conference-paper
+  authors:
+    - family-names: "Comas-Cufí"
+      given-names: "Marc"
+      orcid: "https://orcid.org/0000-0001-9759-0622"
+    - family-names: "Thió-Henestrosa"
+      given-names: "Santiago"
+  title: "CoDaPack 2.0: a stand-alone, multi-platform compositional software"
+  collection-title: "CoDaWork'11: 4th International Workshop on Compositional Data Analysis"
+  editors:
+    - family-names: "Egozcue"
+      given-names: "Juan José"
+    - family-names: "Tolosana-Delgado"
+      given-names: "Raimon"
+    - family-names: "Ortego"
+      given-names: "María Isabel"
+  publisher:
+    name: "Universitat Politècnica de Catalunya"
+    city: "Barcelona"
+  conference:
+    name: "CoDaWork'11"
+    date-start: "2011-05-09"
+    date-end: "2011-05-13"
+    city: "Sant Feliu de Guíxols"
+    country: "ES"
+  year: 2011
