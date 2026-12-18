@@ -18,6 +18,7 @@ required_packages = c(
   'zCompositions',
   'fpc',
   'cluster',
+  'glmnet',
   'MASS',
   'nnet',
   'knitr'
