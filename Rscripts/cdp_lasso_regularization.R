@@ -323,12 +323,18 @@ cdp_analysis = function(){
   }
   matlines(loglambda, t(BETA), lty = 1, lwd = 1.2, col = seq_len(D))
   abline(v = loglambda[i_sel], lty = 2)
+  # One legend at the top right: the parts (when there are few) and the median
+  legend_text = if(D <= 12) parts else character(0)
+  legend_col = if(D <= 12) seq_len(D) else character(0)
+  legend_lwd = rep(1, length(legend_text))
   if(method == 'CoDa L1'){
-    legend('bottomleft', legend = 'median', col = median_col, lty = 'solid', lwd = 7,
-           cex = 0.7, bty = 'n')
+    legend_text = c(legend_text, 'median')
+    legend_col = c(legend_col, median_col)
+    legend_lwd = c(legend_lwd, 7)
   }
-  if(D <= 12){
-    legend('topright', legend = parts, col = seq_len(D), lty = 1, cex = 0.7, bty = 'n')
+  if(length(legend_text) > 0){
+    legend('topright', legend = legend_text, col = legend_col, lty = 1, lwd = legend_lwd,
+           cex = 0.7, bty = 'n')
   }
   plot(loglambda, cvm, pch = 20, col = 'red', ylim = range(c(cvm - cvsd, cvm + cvsd)),
        xlab = 'log(lambda)', ylab = error_name, main = 'Cross-validation')
