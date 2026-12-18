@@ -98,6 +98,30 @@ public class MenuStructureTest {
     }
 
     @Test
+    void lassoSelectValuesAreKnownToTheScript() throws IOException {
+        // The lasso script compares the selected values with literal strings:
+        // renaming a value only in the menu would silently change the analysis.
+        String script = Files.readString(SCRIPTS_DIR.resolve("cdp_lasso_regularization.R"));
+        int checked = 0;
+        for (Map<?, ?> item : menuItems()) {
+            if (!"cdp_lasso_regularization.R".equals(item.get("script"))) {
+                continue;
+            }
+            for (Object control : (List<?>) item.get("controls")) {
+                if (control instanceof Map<?, ?> c && c.get("select") instanceof Map<?, ?> select) {
+                    for (Object value : (List<?>) select.get("values")) {
+                        checked++;
+                        assertTrue(script.contains("'" + value + "'"),
+                                item.get("id") + ": value '" + value + "' of " + select.get("name")
+                                        + " is not used in cdp_lasso_regularization.R");
+                    }
+                }
+            }
+        }
+        assertTrue(checked > 0, "No lasso select values found");
+    }
+
+    @Test
     void menuReferencesRScripts() throws IOException {
         assertFalse(menuScripts().isEmpty(), "No R scripts found in " + MENU_FILE);
     }

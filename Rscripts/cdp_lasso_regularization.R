@@ -5,9 +5,9 @@
 #   Y      one real response (menu "X composition, Y real"), or
 #   GROUP  a categorical response with two categories (menu "X composition, Y category")
 #   V1     method: "L1-clr", "CoDa L1" or "L1-plr"
-#   V2     lambda: "1-SE rule", "Minimum CV error" or "Fraction of lambda max"
+#   V2     lambda: "1-SE rule", "Minimum CV error" or "Fraction of max"
 #   V3     number of cross-validation folds
-#   V4     fraction of lambda max, used with "Fraction of lambda max"
+#   V4     lambda fraction: lambda / lambda max, used with "Fraction of max"
 #   V5     add fitted values
 #
 # All methods fit  eta = b0 + <beta, x>_A = b0 + sum_j b_j clr_j(x),  where
@@ -49,9 +49,9 @@ cdp_check = function(){
     return("The number of cross-validation folds must be an integer of at least 3")
   if(V3 > nrow(X)) return("There are fewer observations than cross-validation folds")
 
-  if(V2 == 'Fraction of lambda max'){
+  if(V2 == 'Fraction of max'){
     if(!exists('V4') || length(V4) != 1 || is.na(V4) || V4 <= 0 || V4 > 1)
-      return("The fraction of lambda max must be a number greater than 0 and at most 1")
+      return("The lambda fraction must be a number greater than 0 and at most 1")
   }
 }
 
@@ -196,7 +196,9 @@ cdp_equal_groups = function(b, parts, tol = 1e-8){
 cdp_analysis = function(){
   method = V1
   lambda_rule = V2
-  fraction = if(lambda_rule == 'Fraction of lambda max') V4 else NA
+  if(!lambda_rule %in% c('1-SE rule', 'Minimum CV error', 'Fraction of max'))
+    stop(sprintf("Unknown lambda rule '%s'", lambda_rule))
+  fraction = if(lambda_rule == 'Fraction of max') V4 else NA
   nfolds = V3
   parts = colnames(X)
   n = nrow(X)

@@ -218,12 +218,12 @@ CoDaPack Menu:
                             values: ["L1-clr", "CoDa L1", "L1-plr"]
                         - select:
                             name: "Lambda"
-                            values: ["1-SE rule", "Minimum CV error", "Fraction of lambda max"]
+                            values: ["1-SE rule", "Minimum CV error", "Fraction of max"]
                         - numeric:
                             name: "CV folds"
                             value: 10
                         - numeric:
-                            name: "Fraction of lambda max"
+                            name: "Lambda fraction"
                             value: 0.1
                         - boolean: "Fitted values"
                 - X composition, Y category:
@@ -240,12 +240,12 @@ CoDaPack Menu:
                             values: ["L1-clr", "CoDa L1", "L1-plr"]
                         - select:
                             name: "Lambda"
-                            values: ["1-SE rule", "Minimum CV error", "Fraction of lambda max"]
+                            values: ["1-SE rule", "Minimum CV error", "Fraction of max"]
                         - numeric:
                             name: "CV folds"
                             value: 10
                         - numeric:
-                            name: "Fraction of lambda max"
+                            name: "Lambda fraction"
                             value: 0.1
                         - boolean: "Fitted values"
             - Cluster:
