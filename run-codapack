@@ -5,45 +5,32 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
 
-# source env_variables
-source set_rhome
-
-export R_LIBS_USER="$ROOT/Rlibraries"
-# export CDP_WORKING_DIR=config
-export CDP_R_SCRIPTS="$ROOT/Rscripts"
-# export CDP_RESOURCES=.
-export CODAPACK_DEBUG=true # Set the debug flag
-
-JDK_25_HOME="${JDK_25_HOME:-/home/marc/.jdk/jdk-25}"
-MAVEN_4_HOME="${MAVEN_4_HOME:-/home/marc/.maven/apache-maven-4.0.0-rc-5}"
-
+# Prefer an explicitly configured toolchain, then the project-local installation.
+JDK_25_HOME="${JDK_25_HOME:-$ROOT/.tools/usr/lib/jvm/java-25-openjdk-amd64}"
+MAVEN_4_HOME="${MAVEN_4_HOME:-$ROOT/.tools/apache-maven-3.9.12}"
 if [ -d "$JDK_25_HOME" ]; then
     export JAVA_HOME="$JDK_25_HOME"
     export PATH="$JAVA_HOME/bin:$PATH"
 fi
-
 if [ -d "$MAVEN_4_HOME" ]; then
     export PATH="$MAVEN_4_HOME/bin:$PATH"
 fi
 
-mvn -q -DskipTests compile exec:exec
+for command in java javac mvn R Rscript; do
+    command -v "$command" >/dev/null || { echo "Missing dependency: $command" >&2; exit 1; }
+done
 
+export R_HOME="$(R RHOME)"
+# Retain the user's R packages alongside any project-local packages.
+R_USER_LIBRARY="$(Rscript --vanilla -e 'cat(Sys.getenv("R_LIBS_USER"))')"
+export R_LIBS_USER="$ROOT/Rlibraries${R_USER_LIBRARY:+:$R_USER_LIBRARY}"
+export CDP_R_SCRIPTS="$ROOT/Rscripts"
+export CODAPACK_DEBUG="${CODAPACK_DEBUG:-true}"
+JRI_PATH="$(Rscript --vanilla -e 'cat(system.file("jri", package="rJava"))')"
+if [ -z "$JRI_PATH" ] || [ ! -d "$JRI_PATH" ]; then
+    echo "Missing R dependency: rJava with JRI support" >&2
+    exit 1
+fi
+export LD_LIBRARY_PATH="$R_HOME/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
-# marc@PORTCOMAS01:~/Software/codapack_codacourse-2023$ echo $JAVA_HOME
-# /usr/lib/jvm/java-17-oracle
-# marc@PORTCOMAS01:~/Software/codapack_codacourse-2023$ echo $JAVA
-# /usr/lib/jvm/java-17-oracle/bin/java
-# marc@PORTCOMAS01:~/Software/codapack_codacourse-2023$ echo $JAVAC
-# /usr/lib/jvm/java-17-oracle/bin/javac
-# marc@PORTCOMAS01:~/Software/codapack_codacourse-2023$ echo $JAVAH
-
-# marc@PORTCOMAS01:~/Software/codapack_codacourse-2023$ echo $JAR
-# /usr/lib/jvm/java-17-oracle/bin/jar
-# marc@PORTCOMAS01:~/Software/codapack_codacourse-2023$ echo $JAVA_LIBS
-# -L/usr/lib/jvm/java-17-oracle/lib/server -ljvm
-# marc@PORTCOMAS01:~/Software/codapack_codacourse-2023$ echo $JAVA_CPPFLAGS
-# -I/usr/lib/jvm/java-17-oracle/include -I/usr/lib/jvm/java-17-oracle/include/linux
-# marc@PORTCOMAS01:~/Software/codapack_codacourse-2023$ echo $JAVA_LD_LIBRARY_PATH 
-# /usr/lib/jvm/java-17-oracle/lib/server
-
-# java -Djava.library.path=renv/library/R-4.2/x86_64-pc-linux-gnu/rJava/jri/: -classpath /home/marc/Software/codapack_codacourse-2023/target/classes:/home/marc/.m2/repository/org/jyaml/jyaml/1.3/jyaml-1.3.jar:/home/marc/.m2/repository/batik/batik-swing/1.6-1/batik-swing-1.6-1.jar:/home/marc/.m2/repository/batik/batik-bridge/1.6-1/batik-bridge-1.6-1.jar:/home/marc/.m2/repository/batik/batik-gvt/1.6-1/batik-gvt-1.6-1.jar:/home/marc/.m2/repository/batik/batik-awt-util/1.6-1/batik-awt-util-1.6-1.jar:/home/marc/.m2/repository/batik/batik-util/1.6-1/batik-util-1.6-1.jar:/home/marc/.m2/repository/batik/batik-gui-util/1.6-1/batik-gui-util-1.6-1.jar:/home/marc/.m2/repository/batik/batik-ext/1.6-1/batik-ext-1.6-1.jar:/home/marc/.m2/repository/xml-apis/xmlParserAPIs/2.0.2/xmlParserAPIs-2.0.2.jar:/home/marc/.m2/repository/batik/batik-script/1.6-1/batik-script-1.6-1.jar:/home/marc/.m2/repository/rhino/js/1.5R4.1/js-1.5R4.1.jar:/home/marc/.m2/repository/batik/batik-svg-dom/1.6-1/batik-svg-dom-1.6-1.jar:/home/marc/.m2/repository/batik/batik-dom/1.6-1/batik-dom-1.6-1.jar:/home/marc/.m2/repository/batik/batik-css/1.6-1/batik-css-1.6-1.jar:/home/marc/.m2/repository/batik/batik-xml/1.6-1/batik-xml-1.6-1.jar:/home/marc/.m2/repository/xerces/xercesImpl/2.5.0/xercesImpl-2.5.0.jar:/home/marc/.m2/repository/batik/batik-parser/1.6-1/batik-parser-1.6-1.jar:/home/marc/.m2/repository/org/apache/commons/commons-math/2.2/commons-math-2.2.jar:/home/marc/.m2/repository/org/apache/commons/commons-lang3/3.11/commons-lang3-3.11.jar:/home/marc/.m2/repository/org/apache/poi/poi/3.7/poi-3.7.jar:/home/marc/.m2/repository/org/apache/poi/poi-ooxml/3.7/poi-ooxml-3.7.jar:/home/marc/.m2/repository/org/apache/poi/poi-ooxml-schemas/3.7/poi-ooxml-schemas-3.7.jar:/home/marc/.m2/repository/org/apache/xmlbeans/xmlbeans/2.3.0/xmlbeans-2.3.0.jar:/home/marc/.m2/repository/stax/stax-api/1.0.1/stax-api-1.0.1.jar:/home/marc/.m2/repository/org/apache/geronimo/specs/geronimo-stax-api_1.0_spec/1.0/geronimo-stax-api_1.0_spec-1.0.jar:/home/marc/.m2/repository/dom4j/dom4j/1.6.1/dom4j-1.6.1.jar:/home/marc/.m2/repository/xml-apis/xml-apis/1.0.b2/xml-apis-1.0.b2.jar:/home/marc/.m2/repository/net/java/dev/swing-layout/swing-layout/1.0.2/swing-layout-1.0.2.jar:/home/marc/.m2/repository/org/scilab/forge/jlatexmath/1.0.2/jlatexmath-1.0.2.jar:/home/marc/.m2/repository/com/github/lucarosellini/rJava/JRI/0.9-7/JRI-0.9-7.jar:/home/marc/.m2/repository/com/github/lucarosellini/rJava/REngine/0.9-7/REngine-0.9-7.jar:/home/marc/.m2/repository/com/github/lucarosellini/rJava/JRIEngine/0.9-7/JRIEngine-0.9-7.jar:/home/marc/.m2/repository/org/controlsfx/controlsfx/8.40.12/controlsfx-8.40.12.jar:/home/marc/.m2/repository/com/itextpdf/itextpdf/5.5.8/itextpdf-5.5.8.jar:/home/marc/.m2/repository/org/openjfx/javafx-swing/20/javafx-swing-20.jar:/home/marc/.m2/repository/org/openjfx/javafx-swing/20/javafx-swing-20-linux.jar:/home/marc/.m2/repository/org/openjfx/javafx-graphics/20/javafx-graphics-20.jar:/home/marc/.m2/repository/org/openjfx/javafx-graphics/20/javafx-graphics-20-linux.jar:/home/marc/.m2/repository/org/openjfx/javafx-base/20/javafx-base-20.jar:/home/marc/.m2/repository/org/openjfx/javafx-base/20/javafx-base-20-linux.jar:/home/marc/.m2/repository/org/openjfx/javafx-web/20/javafx-web-20.jar:/home/marc/.m2/repository/org/openjfx/javafx-web/20/javafx-web-20-linux.jar:/home/marc/.m2/repository/org/openjfx/javafx-media/20/javafx-media-20.jar:/home/marc/.m2/repository/org/openjfx/javafx-media/20/javafx-media-20-linux.jar:/home/marc/.m2/repository/org/openjfx/javafx-controls/20/javafx-controls-20.jar:/home/marc/.m2/repository/org/openjfx/javafx-controls/20/javafx-controls-20-linux.jar:/home/marc/.m2/repository/au/com/bytecode/opencsv/2.4/opencsv-2.4.jar:/home/marc/.m2/repository/commons-io/commons-io/2.5/commons-io-2.5.jar coda.gui.CoDaPackMain
+exec mvn -q -DskipTests "-Djri.library.path=$JRI_PATH" compile exec:exec

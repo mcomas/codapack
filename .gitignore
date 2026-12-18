@@ -18,4 +18,6 @@ renjin-3.5*
 external-programs
 cdp-macos-x64
 cdp-macos-aarch64
-cdp-windows
+/.tools/
+cdp-windows*
+/venv/

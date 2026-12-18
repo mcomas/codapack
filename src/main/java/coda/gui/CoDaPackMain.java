@@ -466,8 +466,11 @@ public final class CoDaPackMain extends JFrame {
     }
 
     public void eventCoDaPack(String title) throws ScriptException {  
-        if(jMenuBar.item_key.containsKey(title)){
-            String id = jMenuBar.item_key.get(title);
+        // Items of the YAML menu arrive with their id; other callers may still
+        // use the item text.
+        String yamlId = jMenuBar.item_ids.contains(title) ? title : jMenuBar.item_key.get(title);
+        if(yamlId != null){
+            String id = yamlId;
             AppLogger.info(CoDaPackMain.class, title + " with key " + id);
             if(dynamicMenus.containsKey(id)){
                 AppLogger.info(CoDaPackMain.class, "Loading dynamicMenu " + id);
@@ -475,7 +478,7 @@ public final class CoDaPackMain extends JFrame {
                 dynamicMenus.get(id).updateMenuDialog();
                 dynamicMenus.get(id).setVisible(true);
             } else{
-                eventCoDaPackWithKey(jMenuBar.item_key.get(title));
+                eventCoDaPackWithKey(id);
         }}else{
             //System.out.println(title + " default menu");
             eventCoDaPackDefault(title);

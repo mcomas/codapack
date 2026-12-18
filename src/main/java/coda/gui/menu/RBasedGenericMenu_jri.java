@@ -17,10 +17,12 @@ import coda.gui.utils.BoxDataSelector;
 import coda.gui.utils.DataSelector;
 import coda.gui.utils.DataSelector1to2;
 import coda.gui.utils.FileNameExtensionFilter;
+import coda.service.RPackages;
 import coda.util.RScriptEngine;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
@@ -28,12 +30,19 @@ import java.awt.Point;
 import java.awt.event.ActionEvent;
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.Vector;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -49,11 +58,13 @@ import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JProgressBar;
 import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.SwingWorker;
 import javax.swing.table.TableModel;
 
 import org.apache.batik.swing.JSVGCanvas;
@@ -92,9 +103,79 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
         // System.out.println("Controls: " + controls.toString());
         mainClass = this;
         build_optionPanel(r, Rscript, controls);
+
+        JButton rCodeButton = new JButton("R code");
+        rCodeButton.setToolTipText("Show the R code that reproduces this analysis outside CoDaPack");
+        rCodeButton.addActionListener(e -> showRCode());
+        southPanel.add(rCodeButton, 0);
     }
+    // R is single-threaded: only one R-based analysis may run at a time,
+    // whichever menu started it.
+    private static final AtomicBoolean R_ANALYSIS_RUNNING = new AtomicBoolean(false);
+    private JDialog progressDialog;
+
     @Override
     public void acceptButtonActionPerformed(){
+        if(!R_ANALYSIS_RUNNING.compareAndSet(false, true)){
+            JOptionPane.showMessageDialog(this, "Another R analysis is still running. Please wait until it finishes.");
+            return;
+        }
+        // Reading the dialog controls and the active data frame must happen
+        // on the event dispatch thread; it is fast.
+        try{
+            synchronized(re){
+                prepareInputs();
+            }
+        }catch(RuntimeException e){
+            R_ANALYSIS_RUNNING.set(false);
+            throw e;
+        }
+        setAnalysisRunning(true);
+        // The analysis itself can take a long time, so it runs in the
+        // background to keep the user interface responsive.
+        new SwingWorker<String, Void>(){
+            @Override
+            protected String doInBackground(){
+                synchronized(re){
+                    return runAnalysis();
+                }
+            }
+            @Override
+            protected void done(){
+                try{
+                    // Close the progress dialog before hiding this dialog:
+                    // a child window still visible when its owner is hidden
+                    // is shown again the next time the owner (a reused menu
+                    // dialog) is opened.
+                    setAnalysisRunning(false);
+                    String error;
+                    try{
+                        error = get();
+                    }catch(InterruptedException e){
+                        Thread.currentThread().interrupt();
+                        error = "The analysis was interrupted.";
+                    }catch(ExecutionException e){
+                        error = "Unexpected error when running the analysis: " + e.getCause();
+                    }
+                    if(error != null){
+                        JOptionPane.showMessageDialog(RBasedGenericMenu_jri.this, error);
+                        return;
+                    }
+                    synchronized(re){
+                        showText();
+                        createVariables();
+                        showGraphics();
+                        createDataFrame();
+                    }
+                    setVisible(false);
+                }finally{
+                    R_ANALYSIS_RUNNING.set(false);
+                }
+            }
+        }.execute();
+    }
+
+    private void prepareInputs(){
         re.eval("rm(list = ls())");
 
         iVar = 0;
@@ -135,55 +216,136 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
                 addMatrixToR(dataY, sel_namesY, "Y");
             }
         }
+        re.eval(String.format("PLOT_WIDTH = %d/72", PLOT_WIDTH));
+        re.eval(String.format("PLOT_HEIGTH = %d/72", PLOT_HEIGHT));
+    }
 
-        
+    // Runs off the event dispatch thread: it must not touch Swing components.
+    // Returns an error message for the user, or null on success.
+    private String runAnalysis(){
+        Set<String> packages = new TreeSet<>();
+        try{
+            packages.addAll(RPackages.packagesUsedBy(helperPath()));
+            packages.addAll(RPackages.packagesUsedBy(scriptPath()));
+        }catch(IOException e){
+            return String.format("Error when reading R script file: %s", this.script_file);
+        }
+        List<String> missing = RPackages.missingPackages(re, packages);
+        if(!missing.isEmpty()){
+            return RPackages.missingPackagesMessage(missing);
+        }
+
         String SOURCE = "error = tryCatch(source('%s'), error = function(e) e$message)";
         
-        String SOURCE_HELPER = String.format(SOURCE, Paths.get(CoDaPackConf.rScriptPath, ".cdp_helper_functions.R").toString().replace("\\","/"));
+        String SOURCE_HELPER = String.format(SOURCE, helperPath().toString().replace("\\","/"));
         System.out.println(SOURCE_HELPER);
         re.eval(SOURCE_HELPER);
         
-        String SOURCE_CODE = String.format(SOURCE, Paths.get(CoDaPackConf.rScriptPath, this.script_file).toString().replace("\\","/"));
+        String SOURCE_CODE = String.format(SOURCE, scriptPath().toString().replace("\\","/"));
         System.out.println(SOURCE_CODE);
         re.eval(SOURCE_CODE);
 
         String errorMessage[] = re.eval("error").asStringArray();
         if(errorMessage != null){
-            JOptionPane.showMessageDialog(this, String.format("Error when reading R script file: %s", this.script_file));
-            return;
+            return String.format("Error when reading R script file: %s", this.script_file);
         }
 
-        // re.eval("source('Rscripts/.cdp_helper_functions.R')");
         String error_in = re.eval("cdp_check()").asString();
         if(error_in != null){
-            JOptionPane.showMessageDialog(this, error_in);
-            return;
+            return error_in;
         }
 
-
-        System.out.println(String.format("PLOT_WIDTH = %d/72", PLOT_WIDTH));
-        System.out.println(String.format("PLOT_HEIGTH = %d/72", PLOT_HEIGHT));
-        re.eval(String.format("PLOT_WIDTH = %d/72", PLOT_WIDTH));
-        re.eval(String.format("PLOT_HEIGTH = %d/72", PLOT_HEIGHT));
-        
-        
         re.eval("error = tryCatch(cdp_res <- cdp_analysis(), error = function(e) e$message)");
         errorMessage = re.eval("error").asStringArray();
         if(errorMessage != null){
-            
-            JOptionPane.showMessageDialog(this, String.format("Error when running the analysis: %s", String.join("\n", errorMessage)));
+            return String.format("Error when running the analysis: %s", String.join("\n", errorMessage));
+        }
+        return null;
+    }
+
+    private Path helperPath(){
+        return Paths.get(CoDaPackConf.rScriptPath, ".cdp_helper_functions.R");
+    }
+
+    private Path scriptPath(){
+        return Paths.get(CoDaPackConf.rScriptPath, this.script_file);
+    }
+
+    private void showRCode(){
+        if(!R_ANALYSIS_RUNNING.compareAndSet(false, true)){
+            JOptionPane.showMessageDialog(this, "Another R analysis is still running. Please wait until it finishes.");
             return;
         }
-        
+        String code;
+        try{
+            synchronized(re){
+                prepareInputs();
+                code = buildRCode();
+            }
+        }catch(IOException e){
+            JOptionPane.showMessageDialog(this, String.format("Error when reading R script file: %s", this.script_file));
+            return;
+        }finally{
+            R_ANALYSIS_RUNNING.set(false);
+        }
+        new RCodeDialog(this, analysisTitle, code).setVisible(true);
+    }
 
-        showText();
-        createVariables();
-        showGraphics();
-        createDataFrame();
+    // A self-contained R script: the inputs currently selected in the dialog,
+    // the helper functions and the analysis script, followed by the calls
+    // CoDaPack makes. Must be called right after prepareInputs().
+    private String buildRCode() throws IOException{
+        String inputs = re.eval("paste(vapply(ls(), function(v) paste(v, '<-', "
+                + "paste(deparse(get(v)), collapse = '\\n')), ''), collapse = '\\n\\n')").asString();
+        String helper = Files.readString(helperPath(), StandardCharsets.UTF_8).replace("\r\n", "\n");
+        String script = Files.readString(scriptPath(), StandardCharsets.UTF_8).replace("\r\n", "\n");
+        Set<String> packages = new TreeSet<>(RPackages.packagesUsedBy(helper));
+        packages.addAll(RPackages.packagesUsedBy(script));
 
+        StringBuilder code = new StringBuilder();
+        code.append("# R code generated by CoDaPack ").append(CoDaPackConf.getVersion())
+            .append(" for the analysis \"").append(analysisTitle).append("\".\n")
+            .append("# Running this script in R reproduces the analysis outside CoDaPack.\n");
+        if(!packages.isEmpty()){
+            code.append("# Required R packages: ").append(String.join(", ", packages)).append("\n");
+        }
+        code.append("\n## Inputs selected in CoDaPack\n")
+            .append(inputs == null ? "" : inputs).append("\n")
+            .append("\n## CoDaPack helper functions (Rscripts/.cdp_helper_functions.R)\n")
+            .append(helper.strip()).append("\n")
+            .append("\n## Analysis (Rscripts/").append(script_file).append(")\n")
+            .append(script.strip()).append("\n")
+            .append("\n## Run the analysis as CoDaPack does\n")
+            .append("error <- cdp_check()\n")
+            .append("if (!is.null(error)) stop(error)\n")
+            .append("cdp_res <- cdp_analysis()\n")
+            .append("cat(unlist(cdp_res$text), sep = \"\\n\")\n")
+            .append("# New variables: cdp_res$new_data; new tables: cdp_res$dataframe;\n")
+            .append("# plots are written to the SVG files listed in cdp_res$graph.\n");
+        return code.toString();
+    }
 
-        setVisible(false);
-        
+    private void setAnalysisRunning(boolean running){
+        setEnabled(!running);
+        setCursor(running ? Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR) : Cursor.getDefaultCursor());
+        if(running){
+            JProgressBar bar = new JProgressBar();
+            bar.setIndeterminate(true);
+            JPanel panel = new JPanel(new BorderLayout(0, 10));
+            panel.setBorder(BorderFactory.createEmptyBorder(15, 20, 15, 20));
+            panel.add(new JLabel("Running " + analysisTitle + "..."), BorderLayout.NORTH);
+            panel.add(bar, BorderLayout.CENTER);
+            progressDialog = new JDialog(this, "CoDaPack");
+            progressDialog.setDefaultCloseOperation(JDialog.DO_NOTHING_ON_CLOSE);
+            progressDialog.setContentPane(panel);
+            progressDialog.pack();
+            progressDialog.setLocationRelativeTo(this);
+            progressDialog.setVisible(true);
+        }else if(progressDialog != null){
+            progressDialog.setVisible(false);
+            progressDialog.dispose();
+            progressDialog = null;
+        }
     }
 
     public void addMatrixToR(double data[][], String col_names[], String name){

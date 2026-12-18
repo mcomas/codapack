@@ -197,11 +197,50 @@ CoDaPack Menu:
                     script: "cdp_classification_coda_explanatory.R"
                     options: ["2selectors"]
                     textA: "Explanatory variables"
-                    textB: "Response variable"
+                    textB: "Response counts (one per category)"
                     controls:
                         - basis: 
                             name: "Explanatory partition"
                             selector: "X"
+                        - boolean: "Fitted values"
+            - Penalized Regression (Lasso):
+                - X composition, Y real:
+                    id: "LassoCoDaExplanatoryReal"
+                    testing: true
+                    code: "r"
+                    script: "cdp_lasso_regularization.R"
+                    options: ["2selectors"]
+                    textA: "Explanatory composition"
+                    textB: "Response variable"
+                    controls:
+                        - select:
+                            name: "Method"
+                            values: ["L1-clr", "CoDa L1", "L1-plr"]
+                        - select:
+                            name: "Lambda"
+                            values: ["1-SE rule", "Minimum CV error"]
+                        - numeric:
+                            name: "CV folds"
+                            value: 10
+                        - boolean: "Fitted values"
+                - X composition, Y category:
+                    id: "LassoCoDaExplanatoryCategorical"
+                    testing: true
+                    code: "r"
+                    script: "cdp_lasso_regularization.R"
+                    options: ["groups"]
+                    textA: "Explanatory composition"
+                    textB: "Response variable"
+                    controls:
+                        - select:
+                            name: "Method"
+                            values: ["L1-clr", "CoDa L1", "L1-plr"]
+                        - select:
+                            name: "Lambda"
+                            values: ["1-SE rule", "Minimum CV error"]
+                        - numeric:
+                            name: "CV folds"
+                            value: 10
                         - boolean: "Fitted values"
             - Cluster:
                 - K-means:

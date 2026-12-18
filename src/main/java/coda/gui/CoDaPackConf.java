@@ -112,7 +112,8 @@ public class CoDaPackConf {
     public static String decimalTableFormat = "0.00";
     public static String decimalExportFormat = "0.00########";
     public static String closureTo = "1.0";
-    public static boolean showDev = false;
+    // Show the features under development (menu entries marked "testing: true")
+    public static boolean testing = false;
 
     public static String temporalDir = System.getProperty("java.io.tmpdir");
     public static String tmpFile(String fname) {
@@ -139,7 +140,7 @@ public class CoDaPackConf {
     public static String refusedVersion = CoDaVersion;
     public static String rScriptPath = System.getenv("CDP_R_SCRIPTS");
     static{
-        if(rScriptPath == null) Paths.get(resourcesDir, "Rscripts").toString();
+        if(rScriptPath == null) rScriptPath = Paths.get(resourcesDir, "Rscripts").toString();
         System.out.println(String.format("R scripts at: %s", rScriptPath));
     }
 
@@ -194,8 +195,8 @@ public class CoDaPackConf {
         rScriptPath = path + "/";
     }
 
-    public static void setShowDev(boolean showMenu) {
-        showDev = showMenu;
+    public static void setTesting(boolean value) {
+        testing = value;
     }
 
     public static void setClosureTo(String closure) {
@@ -206,9 +207,6 @@ public class CoDaPackConf {
         return closureTo;
     }
 
-    public boolean getShowDev() {
-        return showDev;
-    }
 
     public static void setDecimalFormat(char f) {
         decimalFormat = f;
@@ -265,7 +263,7 @@ public class CoDaPackConf {
             configuration.put("last-path", workingDir);
             configuration.put("refused-version", refusedVersion);
             configuration.put("closure-to", closureTo);
-            configuration.put("menu-dev", showDev);
+            configuration.put("testing", testing);
             configuration.put("r-script-path", rScriptPath);
             PrintWriter printer = new PrintWriter(CoDaPackConf.configurationFile);
 
@@ -283,13 +281,38 @@ public class CoDaPackConf {
            */
     }
 
+    // Stores the testing option in the configuration file, keeping the other
+    // saved values, so that it is remembered the next time CoDaPack starts.
+    public static void saveTestingPreference() {
+        File file = new File(configurationFile);
+        String line = null;
+        if (file.exists()) {
+            try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
+                line = reader.readLine();
+            } catch (IOException ex) {
+                Logger.getLogger(CoDaPackConf.class.getName()).log(Level.WARNING, null, ex);
+            }
+        }
+        if (line == null) {
+            saveConfiguration();
+            return;
+        }
+        try (PrintWriter printer = new PrintWriter(file)) {
+            JSONObject configuration = new JSONObject(line);
+            configuration.put("testing", testing);
+            configuration.write(printer);
+        } catch (FileNotFoundException | JSONException ex) {
+            Logger.getLogger(CoDaPackConf.class.getName()).log(Level.SEVERE, null, ex);
+        }
+    }
+
     public static void loadConfiguration() {
         try {
             FileReader file = new FileReader(CoDaPackConf.configurationFile);
             JSONObject configuration = new JSONObject(new BufferedReader(file).readLine());
             file.close();
             closureTo = configuration.getString("closure-to");
-            showDev = configuration.getBoolean("menu-dev");
+            testing = configuration.optBoolean("testing", false);
             decimalFormat = (char) configuration.getInt("decimal-format");
             decimalOutputFormat = configuration.getString("decimal-output");
             decimalTableFormat = configuration.getString("decimal-table");
