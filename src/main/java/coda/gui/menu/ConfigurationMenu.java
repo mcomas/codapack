@@ -50,7 +50,7 @@ public class ConfigurationMenu extends CoDaPackDialog{
     JTextField table;
     JTextField export;
     JTextField closure;
-    JCheckBox menuDevelopment;
+    JCheckBox testing;
     JButton scriptsDirectory;
     JFileChooser chooser;
     
@@ -94,11 +94,8 @@ public class ConfigurationMenu extends CoDaPackDialog{
         add(label5);
         add(closure);
         
-        // JLabel label6 = new JLabel("Show Dev Menu");
-        // menuDevelopment = new JCheckBox();
-        // menuDevelopment.setSelected(false);
-        //add(label6);
-        //add(menuDevelopment);
+        testing = new JCheckBox("Testing: show features under development");
+        testing.setSelected(CoDaPackConf.testing);
         
         // scriptsDirectory = new JButton("Change scripts directory");
         // scriptsDirectory.addActionListener(new ActionListener(){
@@ -134,8 +131,7 @@ public class ConfigurationMenu extends CoDaPackDialog{
         panel.add(export);
         panel.add(label5);
         panel.add(closure);
-        // panel.add(label6);
-        // panel.add(menuDevelopment);
+        panel.add(testing);
         // panel.add(scriptsDirectory);
         
         JPanel south = new JPanel();
@@ -147,9 +143,12 @@ public class ConfigurationMenu extends CoDaPackDialog{
                 CoDaPackConf.setDecimalOutputFormat(output.getText());
                 CoDaPackConf.setDecimalExportFormat(export.getText());
                 CoDaPackConf.setClosureTo(closure.getText());
-                CoDaPackConf.setShowDev(menuDevelopment.isSelected());
-                if(CoDaPackConf.showDev) CoDaPackMain.jMenuBar.activeDevMenu();
-                else CoDaPackMain.jMenuBar.disableDevMenu();
+                if(testing.isSelected() != CoDaPackConf.testing){
+                    CoDaPackConf.setTesting(testing.isSelected());
+                    // Remembered without saving the other options as default
+                    CoDaPackConf.saveTestingPreference();
+                    CoDaPackMain.jMenuBar.setTestingVisible(CoDaPackConf.testing);
+                }
                 CoDaPackMain.tablePanel.updateUI();
                 setVisible(false);
             }
