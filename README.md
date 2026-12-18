@@ -19,7 +19,18 @@ and MacOS operating systems.
 
 # CoDaPack building 
 
-To run CoDaPack you need at least Java SE Runtime Environment 8. To build the executables Java SE Development Kit 8 and Maven are required.
+This checkout requires **JDK 25** (including `javac`) and **Maven 3.9.12** (the verified version). The Java version is configured in `pom.xml`; Maven 4 is not required.
+
+On Ubuntu, install the build tools with `sudo apt install openjdk-25-jdk maven`.
+Run the application from this directory with `./run-codapack`.
+The launcher also detects local tools in `.tools/usr/lib/jvm/java-25-openjdk-amd64`
+and `.tools/apache-maven-3.9.12`. `JDK_25_HOME` and the legacy `MAVEN_4_HOME`
+variable can override these locations.
+
+R integration requires R, `rJava` with JRI support, and the packages listed in
+`install_packages.R`. The plotting scripts additionally use `data.table` and
+`ggplot2`. The launcher detects R and JRI and retains the user's R library paths.
+A graphical desktop session is required.
 
 ## Command line steps to build CoDaPack
 
