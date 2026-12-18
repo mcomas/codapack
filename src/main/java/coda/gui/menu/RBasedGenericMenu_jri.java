@@ -143,6 +143,11 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
             @Override
             protected void done(){
                 try{
+                    // Close the progress dialog before hiding this dialog:
+                    // a child window still visible when its owner is hidden
+                    // is shown again the next time the owner (a reused menu
+                    // dialog) is opened.
+                    setAnalysisRunning(false);
                     String error;
                     try{
                         error = get();
@@ -164,7 +169,6 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
                     }
                     setVisible(false);
                 }finally{
-                    setAnalysisRunning(false);
                     R_ANALYSIS_RUNNING.set(false);
                 }
             }
@@ -338,6 +342,7 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
             progressDialog.setLocationRelativeTo(this);
             progressDialog.setVisible(true);
         }else if(progressDialog != null){
+            progressDialog.setVisible(false);
             progressDialog.dispose();
             progressDialog = null;
         }
