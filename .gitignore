@@ -21,3 +21,4 @@ cdp-macos-aarch64
 /.tools/
 cdp-windows*
 /venv/
+CODA.xlsx
