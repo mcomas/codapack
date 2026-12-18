@@ -1,0 +1,6 @@
+---
+name: 'Statistics.Multivariate Analysis.Paired Perturbation Test Help Menu'
+description: 'This feature tests whether two compositions measured on the same observations (paired data, for example before and after a treatment) differ by a common perturbation. Both compositions must have the same number of parts and of observations. The difference between the two compositions of each observation is the perturbation that takes the first one to the second; in orthonormal log-ratio (olr) coordinates it is the difference of the coordinates. The test checks whether the mean difference is zero, that is, whether the mean perturbation is the neutral element: with two parts it is a paired t-test, and with more parts the Hotelling T-squared test with its F approximation. The test does not depend on the olr basis.'
+options:
+  - Add perturbation differences: 'If checked, this routine returns, as new variables, the perturbation differences of each observation expressed as compositions (suffix .pdiff).'
+references: 'Aitchison, J. The Statistical Analysis of Compositional Data. Chapman and Hall, London (1986).'

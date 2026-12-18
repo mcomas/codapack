@@ -1,0 +1,6 @@
+---
+name: 'Statistics.Univariate Homogeneity Test Help Menu'
+description: 'This feature tests, for each selected variable separately, whether its variance is the same in all the groups defined by a categorical variable. Missing values are removed variable by variable. Each group needs at least two observations. The output shows, for each variable, the statistic, its degrees of freedom and the p-value, and returns them as a new table.'
+options:
+  - Test: '$\textbf{Bartlett}$: Bartlett test, which assumes normality within the groups. $\textbf{Levene}$: Levene test centered at the group medians (Brown-Forsythe version), an analysis of variance of the absolute deviations from the group medians, which is robust to departures from normality.'
+references: 'Bartlett, M.S. \"Properties of sufficiency and statistical tests.\" Proceedings of the Royal Society of London A 160 (1937): 268-282. Brown, M.B.; Forsythe, A.B. \"Robust tests for the equality of variances.\" Journal of the American Statistical Association 69(346) (1974): 364-367.'

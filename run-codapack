@@ -5,16 +5,22 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
 
-# Prefer an explicitly configured toolchain, then the project-local installation.
-JDK_25_HOME="${JDK_25_HOME:-$ROOT/.tools/usr/lib/jvm/java-25-openjdk-amd64}"
-MAVEN_4_HOME="${MAVEN_4_HOME:-$ROOT/.tools/apache-maven-3.9.12}"
-if [ -d "$JDK_25_HOME" ]; then
-    export JAVA_HOME="$JDK_25_HOME"
-    export PATH="$JAVA_HOME/bin:$PATH"
-fi
-if [ -d "$MAVEN_4_HOME" ]; then
-    export PATH="$MAVEN_4_HOME/bin:$PATH"
-fi
+# Prefer an explicitly configured toolchain (JDK_25_HOME, MAVEN_4_HOME), then
+# the project-local installation, then the usual personal installation;
+# otherwise java and mvn are taken from the PATH.
+for dir in "${JDK_25_HOME:-}" "$ROOT/.tools/usr/lib/jvm/java-25-openjdk-amd64" "$HOME/.jdk/jdk-25"; do
+    if [ -n "$dir" ] && [ -d "$dir" ]; then
+        export JAVA_HOME="$dir"
+        export PATH="$JAVA_HOME/bin:$PATH"
+        break
+    fi
+done
+for dir in "${MAVEN_4_HOME:-}" "$ROOT/.tools/apache-maven-3.9.12" "$HOME/.maven/apache-maven-4.0.0-rc-5"; do
+    if [ -n "$dir" ] && [ -d "$dir" ]; then
+        export PATH="$dir/bin:$PATH"
+        break
+    fi
+done
 
 for command in java javac mvn R Rscript; do
     command -v "$command" >/dev/null || { echo "Missing dependency: $command" >&2; exit 1; }
@@ -33,4 +39,4 @@ if [ -z "$JRI_PATH" ] || [ ! -d "$JRI_PATH" ]; then
 fi
 export LD_LIBRARY_PATH="$R_HOME/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
-exec mvn -q -DskipTests "-Djri.library.path=$JRI_PATH" compile exec:exec
+exec mvn -q -DskipTests "-Djri.library.path=$JRI_PATH" compile exec:exec@run-codapack

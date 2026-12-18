@@ -10,6 +10,9 @@ import coda.gui.CoDaPackConf;
 import coda.gui.CoDaPackMain;
 import coda.gui.output.OutputForR;
 import coda.gui.output.OutputText;
+import coda.service.RAnalysisScriptService;
+import coda.service.RMatrixTransferService;
+import coda.util.AppLogger;
 import coda.gui.utils.BinaryPartitionRowHeaders;
 import coda.gui.utils.BinaryPartitionSelect;
 import coda.gui.utils.BinaryPartitionTable;
@@ -25,10 +28,13 @@ import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.Graphics2D;
 import java.awt.GridLayout;
 import java.awt.Point;
 import java.awt.event.ActionEvent;
+import java.awt.image.BufferedImage;
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -49,6 +55,12 @@ import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
+import javax.imageio.IIOImage;
+import javax.imageio.ImageIO;
+import javax.imageio.ImageWriteParam;
+import javax.imageio.ImageWriter;
+import javax.imageio.plugins.jpeg.JPEGImageWriteParam;
+import javax.imageio.stream.FileImageOutputStream;
 import javax.swing.JComboBox;
 import javax.swing.JDialog;
 import javax.swing.JFileChooser;
@@ -68,6 +80,11 @@ import javax.swing.SwingWorker;
 import javax.swing.table.TableModel;
 
 import org.apache.batik.swing.JSVGCanvas;
+
+import com.itextpdf.text.Document;
+import com.itextpdf.text.Image;
+import com.itextpdf.text.Rectangle;
+import com.itextpdf.text.pdf.PdfWriter;
 
 
 public class RBasedGenericMenu_jri extends AbstractMenuDialog{
@@ -186,24 +203,19 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
         String sel_names[] = super.ds.getSelectedData();
         
         if(sel_names.length > 0){
-            if(ds.selection_type == DataSelector.ONLY_NUMERIC){
-                double[][] dataX = df.getNumericalData(sel_names);
-                addMatrixToR(dataX, sel_names, "X");
+            assignSelectedDataToR(sel_names, "X");
+            String numericNames[] = getSelectedNamesByType(sel_names, false);
+            if(numericNames.length > 0){
+                double dlevel[][] = df.getDetectionLevel(numericNames);
+                RMatrixTransferService.assignMatrix(re, dlevel, numericNames, "DL");
             }
-            if(ds.selection_type == DataSelector.ONLY_CATEGORIC){
-                String[][] dataX = df.getCategoricalData(sel_names);
-                addMatrixToR(dataX, sel_names, "X");
-            }
-            double dlevel[][] = df.getDetectionLevel(sel_names);
-
-
-            addMatrixToR(dlevel, sel_names, "DL");
 
             if(ds.group_by){
                 String sel_group = ds.getSelectedGroup();
                 if(sel_group != null){
                     String group[] = df.getCategoricalData(sel_group);
                     re.assign("GROUP", group);
+                    re.assign("GROUP_NAME", sel_group);
                 }
             }
 
@@ -212,8 +224,7 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
             
             String sel_namesY[] = ((DataSelector1to2)ds).getSelectedDataB();
             if(sel_namesY.length > 0){
-                double[][] dataY = df.getNumericalData(sel_namesY);
-                addMatrixToR(dataY, sel_namesY, "Y");
+                assignSelectedDataToR(sel_namesY, "Y");
             }
         }
         re.eval(String.format("PLOT_WIDTH = %d/72", PLOT_WIDTH));
@@ -235,30 +246,13 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
             return RPackages.missingPackagesMessage(missing);
         }
 
-        String SOURCE = "error = tryCatch(source('%s'), error = function(e) e$message)";
-        
-        String SOURCE_HELPER = String.format(SOURCE, helperPath().toString().replace("\\","/"));
-        System.out.println(SOURCE_HELPER);
-        re.eval(SOURCE_HELPER);
-        
-        String SOURCE_CODE = String.format(SOURCE, scriptPath().toString().replace("\\","/"));
-        System.out.println(SOURCE_CODE);
-        re.eval(SOURCE_CODE);
-
-        String errorMessage[] = re.eval("error").asStringArray();
-        if(errorMessage != null){
-            return String.format("Error when reading R script file: %s", this.script_file);
+        String error = RAnalysisScriptService.prepareAnalysis(re, this.script_file, PLOT_WIDTH, PLOT_HEIGHT);
+        if(error != null){
+            return error;
         }
-
-        String error_in = re.eval("cdp_check()").asString();
-        if(error_in != null){
-            return error_in;
-        }
-
-        re.eval("error = tryCatch(cdp_res <- cdp_analysis(), error = function(e) e$message)");
-        errorMessage = re.eval("error").asStringArray();
-        if(errorMessage != null){
-            return String.format("Error when running the analysis: %s", String.join("\n", errorMessage));
+        error = RAnalysisScriptService.runAnalysis(re);
+        if(error != null){
+            return error;
         }
         return null;
     }
@@ -348,32 +342,39 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
         }
     }
 
-    public void addMatrixToR(double data[][], String col_names[], String name){
-        String vnames[] = new String[data.length];
-        for(int i=0; i < data.length; i++){
-            vnames[i] = ".cdp_x"+i;
-            re.assign(vnames[i], data[i]);
+    private void assignSelectedDataToR(String selectedNames[], String rName){
+        String numericNames[] = getSelectedNamesByType(selectedNames, false);
+        String categoricNames[] = getSelectedNamesByType(selectedNames, true);
+        
+        if(numericNames.length > 0){
+            double[][] data = df.getNumericalData(numericNames);
+            RMatrixTransferService.assignMatrix(re, data, numericNames, rName + "_numeric");
         }
-        re.eval(String.format("%s = cbind(%s)", name, String.join(",", vnames)));
-
-        String col_names_ext[] = new String[col_names.length];
-        for(int i = 0; i < col_names.length; i++) col_names_ext[i] = "'" + col_names[i] + "'";
-        re.eval(String.format("colnames(%s) = c(%s)", name , String.join(",", col_names_ext)));
-        re.eval(String.format("%s[is.nan(%s)] = NA_real_", name, name));
-    }
-    public void addMatrixToR(String data[][], String col_names[], String name){
-        String vnames[] = new String[data.length];
-        for(int i=0; i < data.length; i++){
-            vnames[i] = ".cdp_x"+i;
-            re.assign(vnames[i], data[i]);
+        if(categoricNames.length > 0){
+            String[][] data = df.getCategoricalData(categoricNames);
+            RMatrixTransferService.assignMatrix(re, data, categoricNames, rName + "_categoric");
         }
-        re.eval(String.format("%s = cbind(%s)", name, String.join(",", vnames)));
-
-        String col_names_ext[] = new String[col_names.length];
-        for(int i = 0; i < col_names.length; i++) col_names_ext[i] = "'" + col_names[i] + "'";
-        re.eval(String.format("colnames(%s) = c(%s)", name , String.join(",", col_names_ext)));
-        re.eval(String.format("%s[is.nan(%s)] = NA_real_", name, name));
+        if(numericNames.length == selectedNames.length){
+            double[][] data = df.getNumericalData(selectedNames);
+            RMatrixTransferService.assignMatrix(re, data, selectedNames, rName);
+        }
+        if(categoricNames.length == selectedNames.length){
+            String[][] data = df.getCategoricalData(selectedNames);
+            RMatrixTransferService.assignMatrix(re, data, selectedNames, rName);
+        }
     }
+
+    private String[] getSelectedNamesByType(String selectedNames[], boolean categoric){
+        ArrayList<String> names = new ArrayList<String>();
+        for(String name: selectedNames){
+            Variable variable = df.get(name);
+            if(variable.isText() == categoric){
+                names.add(name);
+            }
+        }
+        return names.toArray(new String[names.size()]);
+    }
+
     void showText(){    
         String outputString[] = re.eval("unlist(cdp_res[['text']])").asStringArray();
         if(outputString.length > 1 | (outputString.length == 1 & outputString[0].compareTo("") != 0) ){
@@ -453,11 +454,12 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
         
         String fnames[] = re.eval("cdp_res$graph").asStringArray();
         String pnames[] = re.eval("names(cdp_res$graph)").asStringArray();
-        System.out.println(Arrays.toString(fnames));
-        System.out.println(Arrays.toString(pnames));
+        AppLogger.info(RBasedGenericMenu_jri.class, "Graphs: " + Arrays.toString(fnames));
+        AppLogger.info(RBasedGenericMenu_jri.class, "Graph names: " + Arrays.toString(pnames));
         if(fnames != null){
             RPlotWindow jf = new RPlotWindow(fnames, pnames);
                 jf.setSize(PLOT_WIDTH, PLOT_HEIGHT);
+                jf.setLocationRelativeTo(mainApplication);
                 jf.setVisible(true);
         }
         /*
@@ -650,127 +652,192 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
     private class RPlotWindow extends javax.swing.JFrame{
         JMenuBar menuBar = new JMenuBar();
         JMenu menuFile = new JMenu("File");
-        JMenuItem menuSaveSVG = new JMenuItem("Export SVG");
-        
-        
-        //JMenuItem menuItem = new JMenuItem("Open");
-            // framesScatterplotMenu.add(new JFrame());
-            // JPanel panel = new JPanel();
-            // menu.add(menuItem);
-            // menuItem = new JMenuItem("Export");
-            // JMenu submenuExport = new JMenu("Export");
-            // menuItem = new JMenuItem("Export As SVG");
-            // menuItem.addActionListener(new ScatterplotMenu.FileChooserAction(position));
-            // submenuExport.add(menuItem);
-            // menuItem = new JMenuItem("Export As JPEG");
-            // //submenuExport.add(menuItem);
-            // menuItem = new JMenuItem("Export As PDF");
-            // //submenuExport.add(menuItem);
-            // menuItem = new JMenuItem("Export As WMF");
-            // //submenuExport.add(menuItem);
-            // menuItem = new JMenuItem("Export As Postscripts");
-            // //submenuExport.add(menuItem);
-            // menuItem = new JMenuItem("Quit");
+        JMenuItem menuSaveAs = new JMenuItem("Save as...");
+        JMenuItem menuQuit = new JMenuItem("Quit Plot Window");
+        private final String[] fnames;
+        private final String[] pnames;
+        private final ArrayList<JSVGCanvas> canvases = new ArrayList<JSVGCanvas>();
+        private JTabbedPane tabbedPane;
 
         public RPlotWindow(String[] fnames, String[] pnames){
+            this.fnames = fnames;
+            this.pnames = pnames;
             if(fnames.length == 1){
-                String fname = fnames[0];
-                JSVGCanvas c = new JSVGCanvas();
-                String uri = new File(fname).toURI().toString();
-                c.setURI(uri);
+                JSVGCanvas c = buildCanvas(fnames[0]);
+                canvases.add(c);
                 getContentPane().add(c);
-                if(pnames != null){
+                if(pnames != null && pnames.length > 0){
                     this.setTitle(pnames[0]);
                 }else{
                     this.setTitle(analysisTitle);
                 }
-                
-                menuSaveSVG.addActionListener((ActionEvent e) -> {
-                    System.out.println("Button was clicked");
-                    JFileChooser jf = new JFileChooser();
-                    jf.setCurrentDirectory(new File(CoDaPackConf.workingDir));
-                    FileNameExtensionFilter filter = new FileNameExtensionFilter(
-                        "SVG graphic", "svg");
-                    jf.setFileFilter(filter);
-                    int returnVal = jf.showSaveDialog(this);
-                    if(returnVal == JFileChooser.APPROVE_OPTION){
-                        File f = new File(fname);
-                        String path = jf.getSelectedFile().getAbsolutePath();
-                        File f2 = new File(path);
-                        f.renameTo(f2);
-                        CoDaPackConf.workingDir = jf.getCurrentDirectory().getAbsolutePath();
-                    }
-                });
             }else{
-                JTabbedPane tabbedPane = new JTabbedPane();                
+                tabbedPane = new JTabbedPane();
                 for(int i=0;i<fnames.length;i++){
                     String pname = "plot " + i+1;
-                    if(pnames.length == fnames.length){
+                    if(pnames != null && pnames.length == fnames.length){
                         pname = pnames[i];
                     }
-                    String fname = fnames[i];
-                    JSVGCanvas c = new JSVGCanvas();
-                    String uri = new File(fname).toURI().toString();
-                    c.setURI(uri);
-                    getContentPane().add(c);
+                    JSVGCanvas c = buildCanvas(fnames[i]);
+                    canvases.add(c);
                     tabbedPane.addTab(pname, null, c);
-                    getContentPane().add(tabbedPane);
                 }
-                menuSaveSVG.addActionListener((ActionEvent e) -> {
-                    JFileChooser jf = new JFileChooser();
-                    jf.setCurrentDirectory(new File(CoDaPackConf.workingDir));
-                    FileNameExtensionFilter filter = new FileNameExtensionFilter(
-                        "SVG graphic", "svg");
-                    jf.setFileFilter(filter);
-                    int returnVal = jf.showSaveDialog(this);
-                    if(returnVal == JFileChooser.APPROVE_OPTION){
-                        int sel_ind = tabbedPane.getSelectedIndex();
-                        File f = new File(fnames[sel_ind]);
-                        String path = jf.getSelectedFile().getAbsolutePath();
-                        File f2 = new File(path);
-                        // f.renameTo(f2);
-                        try {
-                            Files.copy(f.toPath(), f2.toPath(), StandardCopyOption.REPLACE_EXISTING);
-                        } catch (IOException e1) {
-                            // TODO Auto-generated catch block
-                            e1.printStackTrace();
-                        }
-                        CoDaPackConf.workingDir = jf.getCurrentDirectory().getAbsolutePath();
-                    }
-                });
-            }            
-            menuFile.add(menuSaveSVG);
+                getContentPane().add(tabbedPane);
+                if(pnames != null && pnames.length == fnames.length){
+                    this.setTitle(pnames[0]);
+                }else{
+                    this.setTitle(analysisTitle);
+                }
+            }
+
+            menuSaveAs.addActionListener((ActionEvent e) -> saveCurrentPlot());
+            menuQuit.addActionListener((ActionEvent e) -> {
+                setVisible(false);
+                dispose();
+            });
+            menuFile.add(menuSaveAs);
+            menuFile.add(menuQuit);
             menuBar.add(menuFile);
             setJMenuBar(menuBar);
         }
-        // public RPlotWindow(String[] fnames){
-        //     JSVGCanvas c = new JSVGCanvas();
-        //     for(fname in fnames)
-        //     String uri = new File(fname).toURI().toString();
-        //     c.setURI(uri);
-        //     getContentPane().add(c);
 
-        //     //
-        //     menuSaveSVG.addActionListener((ActionEvent e) -> {
-        //         System.out.println("Button was clicked");
-        //         JFileChooser jf = new JFileChooser();
-        //         jf.setCurrentDirectory(new File(CoDaPackConf.workingDir));
-        //         FileNameExtensionFilter filter = new FileNameExtensionFilter(
-        //             "SVG graphic", "svg");
-        //         jf.setFileFilter(filter);
-        //         int returnVal = jf.showSaveDialog(this);
-        //         if(returnVal == JFileChooser.APPROVE_OPTION){
-        //             File f = new File(fname);
-        //             String path = jf.getSelectedFile().getAbsolutePath();
-        //             File f2 = new File(path);
-        //             f.renameTo(f2);
-        //             CoDaPackConf.workingDir = jf.getCurrentDirectory().getAbsolutePath();
-        //         }
-        //     });
-        //     menuFile.add(menuSaveSVG);
-        //     menuBar.add(menuFile);
-        //     setJMenuBar(menuBar);
-        // }
+        private JSVGCanvas buildCanvas(String fname){
+            JSVGCanvas canvas = new JSVGCanvas();
+            String uri = new File(fname).toURI().toString();
+            canvas.setURI(uri);
+            return canvas;
+        }
+
+        private int getSelectedPlotIndex(){
+            if(tabbedPane == null){
+                return 0;
+            }
+            int selectedIndex = tabbedPane.getSelectedIndex();
+            return selectedIndex >= 0 ? selectedIndex : 0;
+        }
+
+        private JSVGCanvas getSelectedCanvas(){
+            return canvases.get(getSelectedPlotIndex());
+        }
+
+        private String getSelectedFileName(){
+            return fnames[getSelectedPlotIndex()];
+        }
+
+        private JFileChooser createSaveChooser(){
+            JFileChooser chooser = new JFileChooser();
+            chooser.setCurrentDirectory(new File(CoDaPackConf.workingDir));
+            chooser.addChoosableFileFilter(new FileNameExtensionFilter("SVG graphic", "svg"));
+            chooser.addChoosableFileFilter(new FileNameExtensionFilter("PDF file", "pdf"));
+            chooser.addChoosableFileFilter(new FileNameExtensionFilter("PNG file", "png"));
+            chooser.addChoosableFileFilter(new FileNameExtensionFilter("JPEG file", "jpg", "jpeg"));
+            chooser.removeChoosableFileFilter(chooser.getAcceptAllFileFilter());
+            chooser.setFileFilter(chooser.getChoosableFileFilters()[0]);
+            return chooser;
+        }
+
+        private void saveCurrentPlot(){
+            JFileChooser chooser = createSaveChooser();
+            int returnVal = chooser.showSaveDialog(this);
+            if(returnVal != JFileChooser.APPROVE_OPTION){
+                return;
+            }
+
+            FileNameExtensionFilter filter = (FileNameExtensionFilter)chooser.getFileFilter();
+            String extension = filter.getExtensions()[0];
+            File targetFile = appendExtensionIfMissing(chooser.getSelectedFile(), extension);
+
+            try {
+                exportSelectedPlot(targetFile, extension);
+                CoDaPackConf.workingDir = chooser.getCurrentDirectory().getAbsolutePath();
+            } catch (Exception ex) {
+                AppLogger.errorAndShow(
+                        RBasedGenericMenu_jri.class,
+                        this,
+                        "Unable to save the selected plot as " + extension.toUpperCase() + ".",
+                        ex);
+            }
+        }
+
+        private File appendExtensionIfMissing(File file, String extension){
+            String fileName = file.getAbsolutePath();
+            if(!fileName.toLowerCase().endsWith("." + extension.toLowerCase())){
+                return new File(fileName + "." + extension);
+            }
+            return file;
+        }
+
+        private void exportSelectedPlot(File targetFile, String extension) throws Exception{
+            if(extension.equalsIgnoreCase("svg")){
+                Files.copy(
+                        new File(getSelectedFileName()).toPath(),
+                        targetFile.toPath(),
+                        StandardCopyOption.REPLACE_EXISTING);
+            }else if(extension.equalsIgnoreCase("pdf")){
+                exportPdf(targetFile);
+            }else if(extension.equalsIgnoreCase("jpg")){
+                exportJpeg(targetFile);
+            }else if(extension.equalsIgnoreCase("png")){
+                exportPng(targetFile);
+            }
+        }
+
+        private BufferedImage renderSelectedCanvasToImage(){
+            JSVGCanvas canvas = getSelectedCanvas();
+            int width = Math.max(canvas.getWidth(), PLOT_WIDTH);
+            int height = Math.max(canvas.getHeight(), PLOT_HEIGHT);
+            BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+            Graphics2D graphics = image.createGraphics();
+            graphics.setColor(Color.WHITE);
+            graphics.fillRect(0, 0, width, height);
+            canvas.setSize(width, height);
+            canvas.doLayout();
+            canvas.printAll(graphics);
+            graphics.dispose();
+            return image;
+        }
+
+        private void exportPng(File targetFile) throws IOException{
+            BufferedImage image = renderSelectedCanvasToImage();
+            ImageIO.write(image, "png", targetFile);
+            image.flush();
+        }
+
+        private void exportJpeg(File targetFile) throws IOException{
+            BufferedImage image = renderSelectedCanvasToImage();
+            JPEGImageWriteParam jpegParams = new JPEGImageWriteParam(null);
+            jpegParams.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
+            jpegParams.setCompressionQuality(1f);
+
+            final ImageWriter writer = ImageIO.getImageWritersByFormatName("jpg").next();
+            FileImageOutputStream output = new FileImageOutputStream(targetFile);
+            try {
+                writer.setOutput(output);
+                writer.write(null, new IIOImage(image, null, null), jpegParams);
+            } finally {
+                writer.dispose();
+                output.close();
+                image.flush();
+            }
+        }
+
+        private void exportPdf(File targetFile) throws Exception{
+            BufferedImage image = renderSelectedCanvasToImage();
+            int width = image.getWidth();
+            int height = image.getHeight();
+            Document document = new Document(new Rectangle(width, height));
+            PdfWriter writer = PdfWriter.getInstance(document, new FileOutputStream(targetFile));
+            try {
+                document.open();
+                Image pdfImage = Image.getInstance(image, null);
+                pdfImage.setAbsolutePosition(0, 0);
+                pdfImage.scaleAbsolute(width, height);
+                document.add(pdfImage);
+            } finally {
+                document.close();
+                image.flush();
+            }
+        }
 
     }
 
@@ -808,7 +875,7 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
 
         @Override
         public boolean addVariableToR(){
-            System.out.println("# Nothing to include");
+            AppLogger.info(RBasedGenericMenu_jri.class, "# Nothing to include");
             return(true);
         }
     }
@@ -832,7 +899,7 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
             String V = (String) cb.getSelectedItem();
 
             String EXP = String.format("V%d = '%s'", ++iVar, V);
-            System.out.println(EXP);
+            AppLogger.info(RBasedGenericMenu_jri.class, EXP);
             re.eval(EXP);
             return(true);
         }
@@ -856,7 +923,7 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
             String V = Tnum.getText();
 
             String EXP = String.format("V%d = as.numeric(%s)", ++iVar, V);
-            System.out.println(EXP);
+            AppLogger.info(RBasedGenericMenu_jri.class, EXP);
             re.eval(EXP);
             return(true);
         }
@@ -881,7 +948,7 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
             String V = Tstr.getText();
 
             String EXP = String.format("V%d = '%s'", ++iVar, V);
-            System.out.println(EXP);
+            AppLogger.info(RBasedGenericMenu_jri.class, EXP);
             re.eval(EXP);
             return(true);
         }
@@ -902,7 +969,7 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
             if(Bbool.isSelected()) V = "TRUE";
 
             String EXP = String.format("V%d = %s", ++iVar, V);
-            System.out.println(EXP);
+            AppLogger.info(RBasedGenericMenu_jri.class, EXP);
             re.eval(EXP);
             return(true);
         }
@@ -1013,7 +1080,7 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
             if(new_df != null){
                 String vnum_names[] = new_df.getNumericalVariablesName();
                 double[][] dataX = new_df.getNumericalData(vnum_names);
-                addMatrixToR(dataX, vnum_names, "X_new");
+                RMatrixTransferService.assignMatrix(re, dataX, vnum_names, "X_new");
             }
             return(true);
             // TODO Auto-generated method stub
@@ -1090,7 +1157,7 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
                     if(selector.equals("Y")){
                         sel_names = ((DataSelector1to2)ds).getSelectedDataB();
                     }
-                    System.out.println(Arrays.toString(sel_names));
+                    AppLogger.info(RBasedGenericMenu_jri.class, Arrays.toString(sel_names));
                     BuildSBP binaryMenu = new BuildSBP(mainClass, sel_names);
                     binaryMenu.setVisible(true);    
                 }
@@ -1113,9 +1180,9 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
             String EXP1 = String.format("Basis%s = scan(text = '%s', quiet=TRUE)", selector, str_basis.replace("\n", "").replace("\r", "")); 
             String EXP2 = String.format("nr = (1+sqrt(1+4*length(Basis%s)))/2", selector);
             String EXP3 = String.format("dim(Basis%s) = c(nr,nr-1)", selector);
-            System.out.println(EXP1);
-            System.out.println(EXP2);
-            System.out.println(EXP3);
+            AppLogger.info(RBasedGenericMenu_jri.class, EXP1);
+            AppLogger.info(RBasedGenericMenu_jri.class, EXP2);
+            AppLogger.info(RBasedGenericMenu_jri.class, EXP3);
             re.eval(EXP1);
             re.eval(EXP2);
             re.eval(EXP3);

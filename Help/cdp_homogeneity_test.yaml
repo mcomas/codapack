@@ -1,0 +1,5 @@
+---
+name: 'Statistics.Log-Ratio Homogeneity Test Help Menu'
+description: 'This feature tests whether the covariance structure of a composition is the same in all the groups defined by a categorical variable, using the Box M test on the orthonormal log-ratio (olr) coordinates of the composition. The statistic is approximated by a chi-squared distribution with p(p+1)(k-1)/2 degrees of freedom, where p is the number of olr coordinates (number of parts minus one) and k the number of groups. The test does not depend on the olr basis. Observations with missing values are removed. Each group must have more observations than olr coordinates, and the covariance matrices must be non-singular. The output shows the statistic, its degrees of freedom and the p-value, and returns them, together with the group sizes, as new tables. The Box M test is sensitive to departures from normality.'
+options: []
+references: 'Box, G.E.P. \"A general distribution theory for a class of likelihood criteria.\" Biometrika 36(3/4) (1949): 317-346.'

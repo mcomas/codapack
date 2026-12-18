@@ -261,6 +261,17 @@ CoDaPack Menu:
                         - string: 
                             name: "Cluster name"
                             value: "Cluster"
+            - Paired Perturbation Test:
+                id: "PairedPerturbation"
+                code: "r"
+                script: "cdp_paired_perturbation.R"
+                options: ["2selectors"]
+                textA: "First composition"
+                textB: "Second composition"
+                controls:
+                    - boolean:
+                        label: "Add perturbation differences"
+                        value: false
             - Manova:
                 id: "Manova"
                 code: "r"
@@ -294,6 +305,21 @@ CoDaPack Menu:
                 - select:
                     name: "Method"
                     values: ["Shapiro-Wilk", "Kolmogorov-Smirnov"]
+        - Log-Ratio Homogeneity Test:
+            id: "LogRatioHomogeneityTest"
+            code: "r"
+            script: "cdp_homogeneity_test.R"
+            options: ["groups"]
+            controls: []
+        - Univariate Homogeneity Test:
+            id: "UnivariateHomogeneityTest"
+            code: "r"
+            script: "cdp_univariate_homogeneity_test.R"
+            options: ["groups"]
+            controls:
+                - select:
+                    name: "Test"
+                    values: ["Bartlett", "Levene"]
     - Graphs:
         - Ternary/Quaternary Plot:
             id: "TernaryQuaternaryPlot"
@@ -315,11 +341,12 @@ CoDaPack Menu:
                 - select:
                     name: "Arranged by"
                     values: ["parts", "groups"]
-        - CLR-plot:
+                - boolean: "CLR comparison scale"
+        - CLR Plot:
             id: "CLRPlot"
-        - CLR-biplot:
+        - CLR Biplot:
             id: "CLRBiplot"
-        - OLR/CLR-biplot:
+        - OLR/CLR Biplot:
             id: "OLRCLRBiplot"
         - Balance Dendrogram:
             id: "BalanceDendrogram"

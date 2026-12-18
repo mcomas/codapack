@@ -4,7 +4,7 @@ set -e
 
 # Define version and paths
 VERSION=2.03.11
-JAVA_HOME=jdk-17
+JAVA_HOME="${JAVA_HOME:-jdk}"
 JAR_PATH=target/CoDaPack-${VERSION}-jar-with-dependencies.jar
 YAML_PATH=codapack_structure.yaml
 HELP_PATH=Help
@@ -64,6 +64,15 @@ cat << EOF > $CONTENTS/MacOS/CoDaPack
 #!/bin/zsh
 EXEDIR="\$(cd "\$(dirname "\$0")" && pwd)"
 cd \$EXEDIR
+
+EXPECTED_APP_DIR="/Applications/CoDaPack.app"
+APP_DIR="\$(cd "\$EXEDIR/../.." && pwd)"
+
+if [ "\$APP_DIR" != "\$EXPECTED_APP_DIR" ]; then
+  osascript -e 'display dialog "CoDaPack must be installed at /Applications/CoDaPack.app for the embedded R/JRI runtime to work." buttons {"OK"} default button "OK" with icon stop' >/dev/null 2>&1 || \\
+    echo "CoDaPack must be installed at /Applications/CoDaPack.app for the embedded R/JRI runtime to work." >&2
+  exit 1
+fi
 
 export JAVA_HOME=../Java/
 export R_HOME=/Applications/CoDaPack.app/Contents/R_internal/lib/R
