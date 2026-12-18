@@ -1,0 +1,7 @@
+---
+name: 'Statistics.Multivariate Analysis.Regression.X Real Y Real Help Menu'
+description: 'This feature fits a classical multiple linear regression (least squares) of one real response variable on the selected real explanatory variables. The output includes the summary of the fitted model (coefficients, standard errors, t-tests, R-squared and F-test) and the standard diagnostic plots of the model (residuals vs fitted, normal Q-Q, scale-location and residuals vs leverage).'
+options:
+  - Residuals: 'If checked, this routine returns the residuals of the regression as a new variable.'
+  - Fitted Values: 'If checked, this routine returns the fitted values of the regression as a new variable.'
+  - Predict new data: 'Optionally, select a table with the same explanatory variables to obtain the predicted response for new observations.'

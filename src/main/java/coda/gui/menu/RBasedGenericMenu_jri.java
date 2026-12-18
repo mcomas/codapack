@@ -17,6 +17,7 @@ import coda.gui.utils.BoxDataSelector;
 import coda.gui.utils.DataSelector;
 import coda.gui.utils.DataSelector1to2;
 import coda.gui.utils.FileNameExtensionFilter;
+import coda.service.RPackages;
 import coda.util.RScriptEngine;
 
 import java.awt.BorderLayout;
@@ -29,11 +30,16 @@ import java.awt.Point;
 import java.awt.event.ActionEvent;
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.Vector;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -97,6 +103,11 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
         // System.out.println("Controls: " + controls.toString());
         mainClass = this;
         build_optionPanel(r, Rscript, controls);
+
+        JButton rCodeButton = new JButton("R code");
+        rCodeButton.setToolTipText("Show the R code that reproduces this analysis outside CoDaPack");
+        rCodeButton.addActionListener(e -> showRCode());
+        southPanel.add(rCodeButton, 0);
     }
     // R is single-threaded: only one R-based analysis may run at a time,
     // whichever menu started it.
@@ -208,13 +219,25 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
     // Runs off the event dispatch thread: it must not touch Swing components.
     // Returns an error message for the user, or null on success.
     private String runAnalysis(){
+        Set<String> packages = new TreeSet<>();
+        try{
+            packages.addAll(RPackages.packagesUsedBy(helperPath()));
+            packages.addAll(RPackages.packagesUsedBy(scriptPath()));
+        }catch(IOException e){
+            return String.format("Error when reading R script file: %s", this.script_file);
+        }
+        List<String> missing = RPackages.missingPackages(re, packages);
+        if(!missing.isEmpty()){
+            return RPackages.missingPackagesMessage(missing);
+        }
+
         String SOURCE = "error = tryCatch(source('%s'), error = function(e) e$message)";
         
-        String SOURCE_HELPER = String.format(SOURCE, Paths.get(CoDaPackConf.rScriptPath, ".cdp_helper_functions.R").toString().replace("\\","/"));
+        String SOURCE_HELPER = String.format(SOURCE, helperPath().toString().replace("\\","/"));
         System.out.println(SOURCE_HELPER);
         re.eval(SOURCE_HELPER);
         
-        String SOURCE_CODE = String.format(SOURCE, Paths.get(CoDaPackConf.rScriptPath, this.script_file).toString().replace("\\","/"));
+        String SOURCE_CODE = String.format(SOURCE, scriptPath().toString().replace("\\","/"));
         System.out.println(SOURCE_CODE);
         re.eval(SOURCE_CODE);
 
@@ -234,6 +257,68 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
             return String.format("Error when running the analysis: %s", String.join("\n", errorMessage));
         }
         return null;
+    }
+
+    private Path helperPath(){
+        return Paths.get(CoDaPackConf.rScriptPath, ".cdp_helper_functions.R");
+    }
+
+    private Path scriptPath(){
+        return Paths.get(CoDaPackConf.rScriptPath, this.script_file);
+    }
+
+    private void showRCode(){
+        if(!R_ANALYSIS_RUNNING.compareAndSet(false, true)){
+            JOptionPane.showMessageDialog(this, "Another R analysis is still running. Please wait until it finishes.");
+            return;
+        }
+        String code;
+        try{
+            synchronized(re){
+                prepareInputs();
+                code = buildRCode();
+            }
+        }catch(IOException e){
+            JOptionPane.showMessageDialog(this, String.format("Error when reading R script file: %s", this.script_file));
+            return;
+        }finally{
+            R_ANALYSIS_RUNNING.set(false);
+        }
+        new RCodeDialog(this, analysisTitle, code).setVisible(true);
+    }
+
+    // A self-contained R script: the inputs currently selected in the dialog,
+    // the helper functions and the analysis script, followed by the calls
+    // CoDaPack makes. Must be called right after prepareInputs().
+    private String buildRCode() throws IOException{
+        String inputs = re.eval("paste(vapply(ls(), function(v) paste(v, '<-', "
+                + "paste(deparse(get(v)), collapse = '\\n')), ''), collapse = '\\n\\n')").asString();
+        String helper = Files.readString(helperPath(), StandardCharsets.UTF_8).replace("\r\n", "\n");
+        String script = Files.readString(scriptPath(), StandardCharsets.UTF_8).replace("\r\n", "\n");
+        Set<String> packages = new TreeSet<>(RPackages.packagesUsedBy(helper));
+        packages.addAll(RPackages.packagesUsedBy(script));
+
+        StringBuilder code = new StringBuilder();
+        code.append("# R code generated by CoDaPack ").append(CoDaPackConf.getVersion())
+            .append(" for the analysis \"").append(analysisTitle).append("\".\n")
+            .append("# Running this script in R reproduces the analysis outside CoDaPack.\n");
+        if(!packages.isEmpty()){
+            code.append("# Required R packages: ").append(String.join(", ", packages)).append("\n");
+        }
+        code.append("\n## Inputs selected in CoDaPack\n")
+            .append(inputs == null ? "" : inputs).append("\n")
+            .append("\n## CoDaPack helper functions (Rscripts/.cdp_helper_functions.R)\n")
+            .append(helper.strip()).append("\n")
+            .append("\n## Analysis (Rscripts/").append(script_file).append(")\n")
+            .append(script.strip()).append("\n")
+            .append("\n## Run the analysis as CoDaPack does\n")
+            .append("error <- cdp_check()\n")
+            .append("if (!is.null(error)) stop(error)\n")
+            .append("cdp_res <- cdp_analysis()\n")
+            .append("cat(unlist(cdp_res$text), sep = \"\\n\")\n")
+            .append("# New variables: cdp_res$new_data; new tables: cdp_res$dataframe;\n")
+            .append("# plots are written to the SVG files listed in cdp_res$graph.\n");
+        return code.toString();
     }
 
     private void setAnalysisRunning(boolean running){

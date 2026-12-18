@@ -1,0 +1,6 @@
+---
+name: 'Statistics.Multivariate Analysis.Classification.X Composition Y Category Help Menu'
+description: 'This feature fits a logistic regression of a two-category response on a composition. The composition is expressed in orthonormal log-ratio (olr) coordinates defined by a sequential binary partition of the selected parts, and these coordinates are used as explanatory variables. Currently only responses with two categories are supported. The output includes the partition, the summary of the fitted model and its diagnostic plots; the coefficients are returned in a new data set.'
+options:
+  - Explanatory partition: 'to define the sequential binary partition used to build the olr coordinates. It can be the default partition or be defined manually, in the same way as in the Transformation-ILR-Raw routine.'
+  - Fitted values: 'If checked, this routine returns the fitted probability of each category as new variables.'

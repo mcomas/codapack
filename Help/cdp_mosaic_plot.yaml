@@ -1,0 +1,3 @@
+---
+name: 'Graphs.Mosaic Plot Help Menu'
+description: 'This feature draws a mosaic plot (spine plot) of two selected categorical variables. The width of each column is proportional to the frequency of the categories of the first variable and, within each column, the height of each tile is proportional to the conditional frequency of the categories of the second variable. The output also includes the contingency table of both variables with its marginal totals.'
