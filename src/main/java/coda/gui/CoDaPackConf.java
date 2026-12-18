@@ -139,7 +139,7 @@ public class CoDaPackConf {
     public static String refusedVersion = CoDaVersion;
     public static String rScriptPath = System.getenv("CDP_R_SCRIPTS");
     static{
-        if(rScriptPath == null) Paths.get(resourcesDir, "Rscripts").toString();
+        if(rScriptPath == null) rScriptPath = Paths.get(resourcesDir, "Rscripts").toString();
         System.out.println(String.format("R scripts at: %s", rScriptPath));
     }
 

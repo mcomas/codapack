@@ -6,7 +6,7 @@ cdp_check = function(){
   
 }
 cdp_analysis = function(){
-  graphname = sprintf("%s.pdf", tempfile())
+  graphname = sprintf("%s.svg", tempfile())
   svg(filename = graphname, width = PLOT_WIDTH, height = PLOT_HEIGTH)
   plot(as.factor(as.matrix(X[,1])),as.factor(as.matrix(X[,2])), xlab=colnames(X)[1], ylab="")
   dev.off()
