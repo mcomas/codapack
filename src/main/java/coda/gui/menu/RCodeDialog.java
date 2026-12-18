@@ -31,6 +31,7 @@ public class RCodeDialog extends JDialog {
     public RCodeDialog(java.awt.Window owner, String title, String code) {
         super(owner, "R code: " + title);
         setModalityType(ModalityType.APPLICATION_MODAL);
+        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
 
         JTextArea text = new JTextArea(code);
         text.setEditable(false);
