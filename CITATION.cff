@@ -16,9 +16,18 @@ authors:
   - family-names: "Thió-Henestrosa"
     given-names: "Santiago"
     affiliation: "University of Girona"
+doi: "10.5281/zenodo.25392018"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25392018"
+    description: "Concept DOI: all versions of CoDaPack (resolves to the latest)"
+  - type: doi
+    value: "10.5281/zenodo.25392022"
+    description: "CoDaPack 2.03.11"
 repository-code: "https://github.com/mcomas/codapack"
 license: GPL-3.0-or-later
 version: "2.03.11"
+date-released: "2026-12-18"
 keywords:
   - compositional data
   - log-ratio analysis

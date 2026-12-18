@@ -1,5 +1,7 @@
 # CoDaPack
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25392018.svg)](https://doi.org/10.5281/zenodo.25392018)
+
 Historically CoDaPack 3D was intended to be a package of Compositional 
 Data with an easy and intuitive way of use. For this reason from the 
 beginning it has been associated with Excel, software known and used 
@@ -58,3 +60,17 @@ Maven will create the follwing targets:
 * `CoDaPack.exe` executable file for Windows.
 * `CoDaPack-2.02.21.dmg` application for MacOSX.
 
+## Citation
+
+If you use CoDaPack, please cite it (GitHub's "Cite this repository" gives
+the reference in several formats, from `CITATION.cff`):
+
+Comas-Cufí, M. and Thió-Henestrosa, S. (2011). CoDaPack 2.0: a stand-alone,
+multi-platform compositional software. In J.J. Egozcue, R. Tolosana-Delgado
+and M.I. Ortego (Eds.), CoDaWork'11: 4th International Workshop on
+Compositional Data Analysis. Sant Feliu de Guíxols, Spain.
+
+To cite a specific version of the software, use its Zenodo DOI. The DOI
+[10.5281/zenodo.25392018](https://doi.org/10.5281/zenodo.25392018) refers to
+all versions (it resolves to the latest one); version 2.03.11 is
+[10.5281/zenodo.25392022](https://doi.org/10.5281/zenodo.25392022).
