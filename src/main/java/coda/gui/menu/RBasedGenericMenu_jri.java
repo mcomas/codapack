@@ -21,6 +21,7 @@ import coda.util.RScriptEngine;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
@@ -34,6 +35,8 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Vector;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -49,11 +52,13 @@ import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JProgressBar;
 import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.SwingWorker;
 import javax.swing.table.TableModel;
 
 import org.apache.batik.swing.JSVGCanvas;
@@ -93,8 +98,69 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
         mainClass = this;
         build_optionPanel(r, Rscript, controls);
     }
+    // R is single-threaded: only one R-based analysis may run at a time,
+    // whichever menu started it.
+    private static final AtomicBoolean R_ANALYSIS_RUNNING = new AtomicBoolean(false);
+    private JDialog progressDialog;
+
     @Override
     public void acceptButtonActionPerformed(){
+        if(!R_ANALYSIS_RUNNING.compareAndSet(false, true)){
+            JOptionPane.showMessageDialog(this, "Another R analysis is still running. Please wait until it finishes.");
+            return;
+        }
+        // Reading the dialog controls and the active data frame must happen
+        // on the event dispatch thread; it is fast.
+        try{
+            synchronized(re){
+                prepareInputs();
+            }
+        }catch(RuntimeException e){
+            R_ANALYSIS_RUNNING.set(false);
+            throw e;
+        }
+        setAnalysisRunning(true);
+        // The analysis itself can take a long time, so it runs in the
+        // background to keep the user interface responsive.
+        new SwingWorker<String, Void>(){
+            @Override
+            protected String doInBackground(){
+                synchronized(re){
+                    return runAnalysis();
+                }
+            }
+            @Override
+            protected void done(){
+                try{
+                    String error;
+                    try{
+                        error = get();
+                    }catch(InterruptedException e){
+                        Thread.currentThread().interrupt();
+                        error = "The analysis was interrupted.";
+                    }catch(ExecutionException e){
+                        error = "Unexpected error when running the analysis: " + e.getCause();
+                    }
+                    if(error != null){
+                        JOptionPane.showMessageDialog(RBasedGenericMenu_jri.this, error);
+                        return;
+                    }
+                    synchronized(re){
+                        showText();
+                        createVariables();
+                        showGraphics();
+                        createDataFrame();
+                    }
+                    setVisible(false);
+                }finally{
+                    setAnalysisRunning(false);
+                    R_ANALYSIS_RUNNING.set(false);
+                }
+            }
+        }.execute();
+    }
+
+    private void prepareInputs(){
         re.eval("rm(list = ls())");
 
         iVar = 0;
@@ -135,8 +201,13 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
                 addMatrixToR(dataY, sel_namesY, "Y");
             }
         }
+        re.eval(String.format("PLOT_WIDTH = %d/72", PLOT_WIDTH));
+        re.eval(String.format("PLOT_HEIGTH = %d/72", PLOT_HEIGHT));
+    }
 
-        
+    // Runs off the event dispatch thread: it must not touch Swing components.
+    // Returns an error message for the user, or null on success.
+    private String runAnalysis(){
         String SOURCE = "error = tryCatch(source('%s'), error = function(e) e$message)";
         
         String SOURCE_HELPER = String.format(SOURCE, Paths.get(CoDaPackConf.rScriptPath, ".cdp_helper_functions.R").toString().replace("\\","/"));
@@ -149,41 +220,42 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
 
         String errorMessage[] = re.eval("error").asStringArray();
         if(errorMessage != null){
-            JOptionPane.showMessageDialog(this, String.format("Error when reading R script file: %s", this.script_file));
-            return;
+            return String.format("Error when reading R script file: %s", this.script_file);
         }
 
-        // re.eval("source('Rscripts/.cdp_helper_functions.R')");
         String error_in = re.eval("cdp_check()").asString();
         if(error_in != null){
-            JOptionPane.showMessageDialog(this, error_in);
-            return;
+            return error_in;
         }
 
-
-        System.out.println(String.format("PLOT_WIDTH = %d/72", PLOT_WIDTH));
-        System.out.println(String.format("PLOT_HEIGTH = %d/72", PLOT_HEIGHT));
-        re.eval(String.format("PLOT_WIDTH = %d/72", PLOT_WIDTH));
-        re.eval(String.format("PLOT_HEIGTH = %d/72", PLOT_HEIGHT));
-        
-        
         re.eval("error = tryCatch(cdp_res <- cdp_analysis(), error = function(e) e$message)");
         errorMessage = re.eval("error").asStringArray();
         if(errorMessage != null){
-            
-            JOptionPane.showMessageDialog(this, String.format("Error when running the analysis: %s", String.join("\n", errorMessage)));
-            return;
+            return String.format("Error when running the analysis: %s", String.join("\n", errorMessage));
         }
-        
+        return null;
+    }
 
-        showText();
-        createVariables();
-        showGraphics();
-        createDataFrame();
-
-
-        setVisible(false);
-        
+    private void setAnalysisRunning(boolean running){
+        setEnabled(!running);
+        setCursor(running ? Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR) : Cursor.getDefaultCursor());
+        if(running){
+            JProgressBar bar = new JProgressBar();
+            bar.setIndeterminate(true);
+            JPanel panel = new JPanel(new BorderLayout(0, 10));
+            panel.setBorder(BorderFactory.createEmptyBorder(15, 20, 15, 20));
+            panel.add(new JLabel("Running " + analysisTitle + "..."), BorderLayout.NORTH);
+            panel.add(bar, BorderLayout.CENTER);
+            progressDialog = new JDialog(this, "CoDaPack");
+            progressDialog.setDefaultCloseOperation(JDialog.DO_NOTHING_ON_CLOSE);
+            progressDialog.setContentPane(panel);
+            progressDialog.pack();
+            progressDialog.setLocationRelativeTo(this);
+            progressDialog.setVisible(true);
+        }else if(progressDialog != null){
+            progressDialog.dispose();
+            progressDialog = null;
+        }
     }
 
     public void addMatrixToR(double data[][], String col_names[], String name){
