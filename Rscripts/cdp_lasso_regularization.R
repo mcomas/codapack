@@ -308,19 +308,24 @@ cdp_analysis = function(){
   svg(graphname, width = PLOT_WIDTH, height = PLOT_HEIGTH)
   oldpar <- par(mfrow = c(1, 2), mar = c(4.5, 4.5, 2, 1))
   loglambda = log(lambda)
-  matplot(loglambda, t(BETA), type = 'l', lty = 1, lwd = 1.2,
-          col = seq_len(D), xlab = 'log(lambda)', ylab = 'clr coefficient',
+  # Empty frame first, so that the reference lines are drawn under the paths
+  matplot(loglambda, t(BETA), type = 'n',
+          xlab = 'log(lambda)', ylab = 'clr coefficient',
           main = sprintf('Coefficient path (%s)', method))
-  abline(v = loglambda[i_sel], lty = 2)
   abline(h = 0, col = 'grey')
+  median_col = adjustcolor('black', alpha.f = 0.3)
   if(method == 'CoDa L1'){
     # For each lambda, the clr value of the parts tied at the median: glmnet
     # coefficients are beta* - median, so the median is where they are zero.
     # With D even any value between the two central coefficients is a median;
     # this is the one the fit uses.
-    lines(loglambda, -colMeans(GAMMA), lwd = 2.5, lty = 'longdash', col = 'black')
+    lines(loglambda, -colMeans(GAMMA), lwd = 7, col = median_col)
+  }
+  matlines(loglambda, t(BETA), lty = 1, lwd = 1.2, col = seq_len(D))
+  abline(v = loglambda[i_sel], lty = 2)
+  if(method == 'CoDa L1'){
     legend('bottomleft', legend = c('median (CoDa L1 reference)', '0 = mean (L1-clr reference)'),
-           col = c('black', 'grey'), lty = c('longdash', 'solid'), lwd = c(2.5, 1),
+           col = c(median_col, 'grey'), lty = 'solid', lwd = c(7, 1),
            cex = 0.7, bty = 'n')
   }
   if(D <= 12){
