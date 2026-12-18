@@ -5,9 +5,10 @@
 #   Y      one real response (menu "X composition, Y real"), or
 #   GROUP  a categorical response with two categories (menu "X composition, Y category")
 #   V1     method: "L1-clr", "CoDa L1" or "L1-plr"
-#   V2     lambda: "1-SE rule" or "Minimum CV error"
+#   V2     lambda: "1-SE rule", "Minimum CV error" or "Fraction of lambda max"
 #   V3     number of cross-validation folds
-#   V4     add fitted values
+#   V4     fraction of lambda max, used with "Fraction of lambda max"
+#   V5     add fitted values
 #
 # All methods fit  eta = b0 + <beta, x>_A = b0 + sum_j b_j clr_j(x),  where
 # b = clr(beta) are the clr coefficients (they sum to zero), and differ in the
@@ -47,6 +48,11 @@ cdp_check = function(){
   if(!exists('V3') || length(V3) != 1 || is.na(V3) || V3 < 3 || V3 != round(V3))
     return("The number of cross-validation folds must be an integer of at least 3")
   if(V3 > nrow(X)) return("There are fewer observations than cross-validation folds")
+
+  if(V2 == 'Fraction of lambda max'){
+    if(!exists('V4') || length(V4) != 1 || is.na(V4) || V4 <= 0 || V4 > 1)
+      return("The fraction of lambda max must be a number greater than 0 and at most 1")
+  }
 }
 
 #### Penalties and their proximal operators ####
@@ -189,7 +195,8 @@ cdp_equal_groups = function(b, parts, tol = 1e-8){
 
 cdp_analysis = function(){
   method = V1
-  use_1se = V2 == '1-SE rule'
+  lambda_rule = V2
+  fraction = if(lambda_rule == 'Fraction of lambda max') V4 else NA
   nfolds = V3
   parts = colnames(X)
   n = nrow(X)
@@ -219,7 +226,15 @@ cdp_analysis = function(){
 
   if(method == 'CoDa L1'){
     method_text = "Method: CoDa L1, penalty on the deviations of the log-coefficients from their median"
+    lambda_grid = NULL
+    if(!is.na(fraction)){
+      # The first lambda of the glmnet path is lambda max; add the fixed lambda
+      # to the path so that it also gets a cross-validation error
+      lambda_grid = glmnet::glmnet(CLR, y, family = family, standardize = FALSE)$lambda
+      lambda_grid = sort(unique(c(lambda_grid, fraction * lambda_grid[1])), decreasing = TRUE)
+    }
     cvfit = glmnet::cv.glmnet(CLR, y, family = family, foldid = foldid, standardize = FALSE,
+                              lambda = lambda_grid,
                               type.measure = if(family == 'gaussian') 'mse' else 'deviance')
     lambda = cvfit$lambda
     cvm = cvfit$cvm; cvsd = cvfit$cvsd
@@ -237,6 +252,10 @@ cdp_analysis = function(){
     centers = colMeans(CLR)
     Z = sweep(CLR, 2, centers)
     lambda = cdp_lambda_path(Z, y, family, method)
+    if(!is.na(fraction)){
+      # lambda[1] is lambda max; add the fixed lambda to the path
+      lambda = sort(unique(c(lambda, fraction * lambda[1])), decreasing = TRUE)
+    }
     fit = cdp_path_prox(Z, y, family, lambda, method)
     cv = cdp_cv_prox(Z, y, family, lambda, method, foldid)
     cvm = cv$cvm; cvsd = cv$cvsd
@@ -249,7 +268,16 @@ cdp_analysis = function(){
 
   i_min = which.min(cvm)
   i_1se = min(which(cvm <= cvm[i_min] + cvsd[i_min]))
-  i_sel = if(use_1se) i_1se else i_min
+  lambda_max = lambda[1]
+  if(!is.na(fraction)){
+    i_sel = which.min(abs(lambda - fraction * lambda_max))
+    selected_text = sprintf("Selected lambda: %.6g (fraction %.6g of lambda max, %s %.6g)",
+                            lambda[i_sel], fraction, error_name, cvm[i_sel])
+  }else{
+    i_sel = if(lambda_rule == '1-SE rule') i_1se else i_min
+    selected_text = sprintf("Selected lambda: %.6g (%s)", lambda[i_sel],
+                            if(lambda_rule == '1-SE rule') "1-SE rule" else "minimum CV error")
+  }
   beta = BETA[, i_sel]
   a0 = A0[i_sel]
 
@@ -268,9 +296,10 @@ cdp_analysis = function(){
     response_text,
     sprintf("Observations: %d, parts: %d, cross-validation folds: %d", n, D, nfolds),
     "",
+    sprintf("lambda max (all coefficients zero): %.6g", lambda_max),
     sprintf("lambda with minimum CV error: %.6g (%s %.6g)", lambda[i_min], error_name, cvm[i_min]),
     sprintf("lambda with the 1-SE rule:    %.6g (%s %.6g)", lambda[i_1se], error_name, cvm[i_1se]),
-    sprintf("Selected lambda: %.6g (%s)", lambda[i_sel], if(use_1se) "1-SE rule" else "minimum CV error"),
+    selected_text,
     "",
     "Coefficients at the selected lambda (clr coefficients, they sum to zero):",
     capture.output(print(coef_table, row.names = FALSE, right = FALSE)),
@@ -340,11 +369,12 @@ cdp_analysis = function(){
        xlab = 'log(lambda)', ylab = error_name, main = 'Cross-validation')
   arrows(loglambda, cvm - cvsd, loglambda, cvm + cvsd, length = 0.02, angle = 90, code = 3, col = 'grey50')
   abline(v = loglambda[c(i_min, i_1se)], lty = c(2, 3))
+  if(!is.na(fraction)) abline(v = loglambda[i_sel], col = 'blue')
   par(oldpar)
   dev.off()
 
   new_data = list()
-  if(V4){
+  if(V5){
     new_data = data.frame(fitted_values)
     names(new_data) = fitted_name
   }
