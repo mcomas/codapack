@@ -324,8 +324,7 @@ cdp_analysis = function(){
   matlines(loglambda, t(BETA), lty = 1, lwd = 1.2, col = seq_len(D))
   abline(v = loglambda[i_sel], lty = 2)
   if(method == 'CoDa L1'){
-    legend('bottomleft', legend = c('median (CoDa L1 reference)', '0 = mean (L1-clr reference)'),
-           col = c(median_col, 'grey'), lty = 'solid', lwd = c(7, 1),
+    legend('bottomleft', legend = 'median', col = median_col, lty = 'solid', lwd = 7,
            cex = 0.7, bty = 'n')
   }
   if(D <= 12){
