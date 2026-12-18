@@ -313,6 +313,16 @@ cdp_analysis = function(){
           main = sprintf('Coefficient path (%s)', method))
   abline(v = loglambda[i_sel], lty = 2)
   abline(h = 0, col = 'grey')
+  if(method == 'CoDa L1'){
+    # For each lambda, the clr value of the parts tied at the median: glmnet
+    # coefficients are beta* - median, so the median is where they are zero.
+    # With D even any value between the two central coefficients is a median;
+    # this is the one the fit uses.
+    lines(loglambda, -colMeans(GAMMA), lwd = 2.5, lty = 'longdash', col = 'black')
+    legend('bottomleft', legend = c('median (CoDa L1 reference)', '0 = mean (L1-clr reference)'),
+           col = c('black', 'grey'), lty = c('longdash', 'solid'), lwd = c(2.5, 1),
+           cex = 0.7, bty = 'n')
+  }
   if(D <= 12){
     legend('topright', legend = parts, col = seq_len(D), lty = 1, cex = 0.7, bty = 'n')
   }
