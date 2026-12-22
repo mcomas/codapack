@@ -263,7 +263,7 @@ public class CoDaPlotWindow extends javax.swing.JFrame implements KeyListener{
         menu.setVisible(true);
     }
     public void saveImage(){
-        if( fc.showSaveDialog(null) == JFileChooser.APPROVE_OPTION){
+        if( fc.showSaveDialog(this) == JFileChooser.APPROVE_OPTION){
             FileNameExtensionFilter ff = (FileNameExtensionFilter)fc.getFileFilter();
             File file = fc.getSelectedFile();
             String file_name = file.getAbsolutePath();

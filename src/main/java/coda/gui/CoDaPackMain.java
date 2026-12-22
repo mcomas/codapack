@@ -19,6 +19,8 @@
 
 package coda.gui;
 
+import coda.gui.utils.WindowPlacement;
+import java.awt.Rectangle;
 import java.awt.BorderLayout;
 import java.awt.Desktop;
 import java.awt.Dimension;
@@ -257,11 +259,14 @@ public final class CoDaPackMain extends JFrame {
             });
         }
         setTitle(ITEM_APPLICATION_NAME);
-        int w_size = Math.round(3*screenDimension.width/4);
-        int h_size = Math.round(3*screenDimension.height/4);
+        // With several screens, getScreenSize() and (0,0) may belong to different
+        // screens: open on the screen where the mouse pointer is.
+        Rectangle screen = WindowPlacement.usableBoundsAtPointer();
+        int w_size = Math.round(3*screen.width/4);
+        int h_size = Math.round(3*screen.height/4);
         setPreferredSize(new Dimension(w_size, h_size));
-        setLocation((screenDimension.width - w_size) / 2,
-                (screenDimension.height - h_size) / 2);
+        setLocation(screen.x + (screen.width - w_size) / 2,
+                screen.y + (screen.height - h_size) / 2);
 
         dataList.setSize(new Dimension(150, 700));
         dataFrameSelector = new JComboBox<String>();
@@ -765,6 +770,7 @@ public final class CoDaPackMain extends JFrame {
         // new Thread(uc).start();
 
         main.setVisible(true);
+        WindowPlacement.install(main);
 
         // Si s'ha clicat un arxiu associat ens arribarà com argument i el tractem
         if (args.length > 0) {

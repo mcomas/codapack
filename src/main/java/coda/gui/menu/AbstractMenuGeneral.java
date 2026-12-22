@@ -24,6 +24,7 @@ import coda.gui.utils.DataSelectorGeneral;
 import coda.gui.CoDaPackConf;
 import coda.gui.CoDaPackMain;
 import coda.gui.utils.DataFrameSelector;
+import coda.gui.utils.WindowPlacement;
 import coda.io.ImportRDA;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
@@ -271,10 +272,14 @@ public abstract class AbstractMenuGeneral extends JDialog{
             JOptionPane.showMessageDialog(this, "No data available");
             this.dispose();
         }else{
+            // Dialogs are reused: centre them over the main window every time
+            // they are shown, in case it was moved to another screen.
+            if(v) WindowPlacement.centerOn(this, mainApplication);
             super.setVisible(v);
         }
     }
     public void setVisible(boolean v, boolean b){
+        if (b==true && v==true) WindowPlacement.centerOn(this, mainApplication);
         if (b==true && v==true) super.setVisible(v);
         else if (b==false && v==false) super.setVisible(v);
     }
