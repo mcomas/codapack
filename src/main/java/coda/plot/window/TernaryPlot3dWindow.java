@@ -68,7 +68,7 @@ public class TernaryPlot3dWindow extends CoDaPlot3dWindow{
             }
         });
         
-        checkBoxShowCenterSelector.setText("Show the center");
+        checkBoxShowCenterSelector.setText("Show Center");
         checkBoxShowCenterSelector.addActionListener(new ActionListener(){
             
             public void actionPerformed(java.awt.event.ActionEvent evt){
