@@ -180,11 +180,8 @@ public class ImportData{
                                 str = cellValue.getStringValue().trim();
                                 if( str.compareTo(notAvailable) == 0){
                                     var.add( new NonAvailable() );
-                                }else if( str.startsWith(notDetected)){
-                                    var.add(new Zero(
-                                            Double.parseDouble(
-                                            str.substring(1,str.length()).replace(",", "."))));
-                                    //var.add(Double.MIN_VALUE);
+                                }else if( isNonDetected(str, notDetected)){
+                                    var.add(parseNonDetected(str, notDetected));
                                 }else{
                                     var.toText();
                                     var.add(str);
@@ -207,10 +204,30 @@ public class ImportData{
         }
         return df;
     }
-    
+
     /**
-     *
+     * Whether a cell value is a value below the detection limit, written with
+     * the given label as prefix (for instance "<0.5").
      */
+    static boolean isNonDetected(String str, String label){
+        return label != null && !label.isEmpty() && str.startsWith(label);
+    }
+
+    /**
+     * Reads a value below the detection limit: the label followed by the
+     * detection limit, as in "<0.5" or "ND0,5". Without a valid positive
+     * number after the label, the zero has an unknown detection limit.
+     */
+    static Zero parseNonDetected(String str, String label){
+        String limit = str.substring(label.length()).trim().replace(",", ".");
+        try{
+            double dl = Double.parseDouble(limit);
+            if(dl > 0 && !Double.isInfinite(dl)) return new Zero(dl);
+        }catch(NumberFormatException e){
+        }
+        return new Zero();
+    }
+
     public static String NON_AVAILABLE = "NA";
     /**
      *
@@ -290,10 +307,8 @@ public class ImportData{
                             String str = stringnumber.trim();
                             if( str.compareTo(NON_AVAILABLE) == 0){
                                 var.add( new NonAvailable() );
-                            }else if( str.startsWith(NON_DETECTED)){
-                                var.add(new Zero(
-                                        Double.parseDouble(
-                                        str.substring(1,str.length()).replace(",", "."))));
+                            }else if( isNonDetected(str, NON_DETECTED)){
+                                var.add(parseNonDetected(str, NON_DETECTED));
                             }else{
                                 var.toText();
                                 //variables.remove(part);
