@@ -4,10 +4,13 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics2D;
+import java.awt.Stroke;
 import java.awt.geom.Point2D;
 import java.awt.image.BufferedImage;
+import java.lang.reflect.Method;
 
 import org.junit.jupiter.api.Test;
 
@@ -117,5 +120,32 @@ class TernaryCenterTest {
 
         d.setCentered(false);
         assertArrayEquals(t, d.origCenter, EPS);
+    }
+
+    private static void assertStyleKept(AbstractCoDaDisplay d, Method drawCenter) throws Exception {
+        BufferedImage img = new BufferedImage(400, 400, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g2 = img.createGraphics();
+        d.paintComponent(g2, 400, 400);
+        Stroke stroke = new BasicStroke(1f);
+        g2.setStroke(stroke);
+        g2.setColor(Color.BLUE);
+        drawCenter.setAccessible(true);
+        drawCenter.invoke(d, g2);
+        assertEquals(stroke, g2.getStroke());
+        assertEquals(Color.BLUE, g2.getColor());
+        g2.dispose();
+    }
+
+    @Test
+    void drawingTheCentreKeepsTheStrokeAndColour() throws Exception {
+        TernaryPlot2dDisplay d2 = new TernaryPlot2dBuilder(new String[] { "A", "F", "M" }, DATA3).build();
+        d2.showCenter(true);
+        d2.transformData();
+        assertStyleKept(d2, TernaryPlot2dDisplay.class.getDeclaredMethod("drawCenter", Graphics2D.class));
+
+        TernaryPlot3dDisplay d3 = new TernaryPlot3dBuilder(new String[] { "A", "B", "C", "D" }, DATA4).build();
+        d3.showCenter(true);
+        d3.transformData();
+        assertStyleKept(d3, TernaryPlot3dDisplay.class.getDeclaredMethod("drawCenter", Graphics2D.class));
     }
 }

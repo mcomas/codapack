@@ -31,6 +31,7 @@ import coda.ext.triangle.Vertex2D;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Shape;
+import java.awt.Stroke;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
@@ -302,6 +303,8 @@ public class TernaryPlot2dDisplay extends CoDa2dDisplay{
         Color color = config.getColor("center");
         double r = size == null ? 7 : size;
         Shape cross = PlotUtils.drawCross(o, r);
+        Stroke previousStroke = g2.getStroke();
+        Color previousColor = g2.getColor();
         // A white halo keeps the cross visible over the data points.
         g2.setColor(Color.WHITE);
         g2.setStroke(new BasicStroke(5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
@@ -309,6 +312,9 @@ public class TernaryPlot2dDisplay extends CoDa2dDisplay{
         g2.setColor(color == null ? Color.BLACK : color);
         g2.setStroke(new BasicStroke(2.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         g2.draw(cross);
+        // Later elements, such as the labels and the legend, keep their own style.
+        g2.setStroke(previousStroke);
+        g2.setColor(previousColor);
     }
     
     public void drawAreas(Graphics2D g2){
