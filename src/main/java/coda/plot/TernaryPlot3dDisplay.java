@@ -29,6 +29,7 @@ import coda.ext.triangle.Triangle2D;
 import coda.ext.triangle.Vertex2D;
 import java.awt.BasicStroke;
 import java.awt.Color;
+import java.awt.Shape;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
@@ -48,7 +49,10 @@ public class TernaryPlot3dDisplay extends CoDa3dDisplay{
     protected int[] groups;
     protected String[] gnames;
     protected int[] mapping;
-    protected double[] centerCalculated = new double[2];
+    // Centre of the data in the tetrahedron before rotating, moving or
+    // zooming (origCenter) and after it (C), handled as origZ and Z.
+    protected double[] origCenter;
+    protected double[] C = new double[3];
 
     protected final double[][] origZ;
     protected double[][] Z;
@@ -126,6 +130,7 @@ public class TernaryPlot3dDisplay extends CoDa3dDisplay{
             }
         }*/
         center = CoDaStats.center(data);
+        origCenter = CoDaStats.ternaryTransform(center[0], center[1], center[2], center[3]);
 
         int n = data[0].length;
         showZ = new boolean[n];
@@ -141,12 +146,15 @@ public class TernaryPlot3dDisplay extends CoDa3dDisplay{
         isCentered = centered;
         if(centered){
             double [][]cdata = CoDaStats.centerData(data);
+            // Centred data have their centre at the barycentre.
+            origCenter = CoDaStats.ternaryTransform(1, 1, 1, 1);
 
             for(int i=0;i<origZ.length;i++){
             origZ[i] = CoDaStats.ternaryTransform(
                     cdata[0][i], cdata[1][i], cdata[2][i], cdata[3][i]);
             }
         }else{
+            origCenter = CoDaStats.ternaryTransform(center[0], center[1], center[2], center[3]);
             for(int i=0;i<origZ.length;i++){
             origZ[i] = CoDaStats.ternaryTransform(
                     data[0][i], data[1][i], data[2][i], data[3][i]);
@@ -156,7 +164,6 @@ public class TernaryPlot3dDisplay extends CoDa3dDisplay{
     
     public void showCenter(boolean center){
         this.showCenter = center;
-        this.centerCalculated = CoDaStats.ternaryTransform(this.center[0], this.center[1], this.center[2], this.center[3]);
     }
     
     @Override
@@ -169,6 +176,7 @@ public class TernaryPlot3dDisplay extends CoDa3dDisplay{
         for(int i=0;i<Z.length;i++){
             Z[i] = transform(origZ[i][0], origZ[i][1], origZ[i][2], Z[i]);
         }
+        C = transform(origCenter[0], origCenter[1], origCenter[2], C);
     }
     @Override
     public void paintComponent(Graphics2D g2, double width, double height){
@@ -184,7 +192,6 @@ public class TernaryPlot3dDisplay extends CoDa3dDisplay{
         drawAreas(g2);
         drawData(g2);
         drawAxis(g2);
-        this.showCenter(this.showCenter);
         drawCenter(g2);
         drawLabels(g2);
     }
@@ -317,14 +324,19 @@ public class TernaryPlot3dDisplay extends CoDa3dDisplay{
     }
     
     private void drawCenter(Graphics2D g2){
-        if(this.showCenter){
-            Point2D o = null;
-            o = defaultTransform.transform(new Point2D.Double(centerCalculated[0],centerCalculated[1]), o);
-            g2.setColor(Color.RED);
-            g2.fillRect((int)o.getX(),(int)o.getY(),10,10);
-            g2.setColor(Color.RED);
-            g2.drawRect((int)o.getX(),(int)o.getY(),10,10);
-        }
+        if(!showCenter) return;
+        Point2D o = defaultTransform.transform(new Point2D.Double(C[0], C[1]), null);
+        Float size = config.getSize("center");
+        Color color = config.getColor("center");
+        double r = size == null ? 7 : size;
+        Shape cross = PlotUtils.drawCross(o, r);
+        // A white halo keeps the cross visible over the data points.
+        g2.setColor(Color.WHITE);
+        g2.setStroke(new BasicStroke(5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g2.draw(cross);
+        g2.setColor(color == null ? Color.BLACK : color);
+        g2.setStroke(new BasicStroke(2.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g2.draw(cross);
     }
     
     private void drawAreas(Graphics2D g2){

@@ -58,6 +58,7 @@ public final class CoDaDisplayConfiguration {
         size.put("axis", 1f);
         size.put("grid", 0.5f);
         size.put("Prin.Comp.", 1.5f);
+        size.put("center", 7f);
         
     }
     public void setDefaultColor(){
@@ -87,6 +88,7 @@ public final class CoDaDisplayConfiguration {
         color.put("Prin.Comp.1", Color.RED);
         color.put("Prin.Comp.2", Color.ORANGE);
         color.put("Prin.Comp.3", Color.YELLOW);
+        color.put("center", Color.BLACK);
 
     }
     public void setColor(String e, int ngroup, Color c){

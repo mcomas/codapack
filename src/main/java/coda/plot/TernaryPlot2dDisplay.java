@@ -30,6 +30,7 @@ import coda.ext.triangle.Vertex2D;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
+import java.awt.Shape;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
@@ -53,7 +54,10 @@ public class TernaryPlot2dDisplay extends CoDa2dDisplay{
     protected int[] groups;
     protected int[] mapping;
     protected double[] definedGrid;
-    protected double[] centerCalculated = new double[2];
+    // Centre of the data in the triangle before moving or zooming (origCenter)
+    // and after it (C), handled as the data points origZ and Z.
+    protected double[] origCenter;
+    protected double[] C = new double[2];
 
     protected final double[][] origZ;
     protected double[][] Z;
@@ -132,6 +136,7 @@ public class TernaryPlot2dDisplay extends CoDa2dDisplay{
         int s = config.getSize("label").intValue();
 
         center = CoDaStats.center(data);
+        origCenter = CoDaStats.ternaryTransform(center[0], center[1], center[2]);
 
         origGrid = new double[3*definedGrid.length][2][];
         grid = new double[3*definedGrid.length][2][2];
@@ -185,6 +190,8 @@ public class TernaryPlot2dDisplay extends CoDa2dDisplay{
         isCentered = centered;
         if(centered){
             double [][]cdata = CoDaStats.centerData(data);
+            // Centred data have their centre at the barycentre.
+            origCenter = CoDaStats.ternaryTransform(1, 1, 1);
 
             setGrid(center);
             for(int i=0;i<origZ.length;i++){
@@ -192,6 +199,7 @@ public class TernaryPlot2dDisplay extends CoDa2dDisplay{
                     cdata[0][i], cdata[1][i], cdata[2][i]);
             }
         }else{
+            origCenter = CoDaStats.ternaryTransform(center[0], center[1], center[2]);
             setGrid(null);
             for(int i=0;i<origZ.length;i++){
             origZ[i] = CoDaStats.ternaryTransform(
@@ -202,7 +210,6 @@ public class TernaryPlot2dDisplay extends CoDa2dDisplay{
     
     public void showCenter(boolean showCenter){
         this.showCenter = showCenter;
-        this.centerCalculated = CoDaStats.ternaryTransform(center[0], center[1], center[2]);
     }
     
     @Override
@@ -218,6 +225,7 @@ public class TernaryPlot2dDisplay extends CoDa2dDisplay{
         for(int i=0;i<Z.length;i++){
             Z[i] = transform(origZ[i][0], origZ[i][1], Z[i]);
         }
+        C = transform(origCenter[0], origCenter[1], C);
     }
     @Override
     public void paintComponent(Graphics2D g2, double width, double height){
@@ -235,7 +243,6 @@ public class TernaryPlot2dDisplay extends CoDa2dDisplay{
         if( showGrid ) drawGrid(g2);
         drawAxis(g2);        
         drawData(g2);
-        this.showCenter(this.showCenter);
         drawCenter(g2);
         drawLabels(g2);
     }
@@ -289,14 +296,19 @@ public class TernaryPlot2dDisplay extends CoDa2dDisplay{
     }
     
     public void drawCenter(Graphics2D g2){
-        if(this.showCenter){
-            Point2D o = null;
-            o = defaultTransform.transform(new Point2D.Double(this.centerCalculated[0],this.centerCalculated[1]),o);
-            g2.setColor(Color.RED);
-            g2.fillRect((int)o.getX(), (int)o.getY(), 10, 10);
-            g2.setColor(Color.RED);
-            g2.drawRect((int)o.getX(),(int)o.getY(), 10, 10);
-        }
+        if(!showCenter) return;
+        Point2D o = defaultTransform.transform(new Point2D.Double(C[0], C[1]), null);
+        Float size = config.getSize("center");
+        Color color = config.getColor("center");
+        double r = size == null ? 7 : size;
+        Shape cross = PlotUtils.drawCross(o, r);
+        // A white halo keeps the cross visible over the data points.
+        g2.setColor(Color.WHITE);
+        g2.setStroke(new BasicStroke(5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g2.draw(cross);
+        g2.setColor(color == null ? Color.BLACK : color);
+        g2.setStroke(new BasicStroke(2.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g2.draw(cross);
     }
     
     public void drawAreas(Graphics2D g2){

@@ -27,6 +27,7 @@ package coda.plot;
 import java.awt.Shape;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Line2D;
+import java.awt.geom.Path2D;
 import java.awt.geom.Point2D;
 
 /**
@@ -103,5 +104,16 @@ public class PlotUtils {
     }
     public static Shape drawPoint(Point2D p, double r){
         return new Ellipse2D.Double(p.getX() - r, p.getY() - r, 2*r, 2*r);
+    }
+    /**
+     * A cross (+) centred at p, with arms of length r.
+     */
+    public static Shape drawCross(Point2D p, double r){
+        Path2D.Double cross = new Path2D.Double();
+        cross.moveTo(p.getX() - r, p.getY());
+        cross.lineTo(p.getX() + r, p.getY());
+        cross.moveTo(p.getX(), p.getY() - r);
+        cross.lineTo(p.getX(), p.getY() + r);
+        return cross;
     }
 }
