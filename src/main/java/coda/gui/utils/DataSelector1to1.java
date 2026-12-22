@@ -104,6 +104,7 @@ public final class DataSelector1to1 extends DataSelector {
         DefaultListModel<String> model1 = new DefaultListModel<String>();
         DefaultListModel<String> model2 = new DefaultListModel<String>();
 
+        var_group.removeAllItems();
         var_group.addItem("");
         int i = 0;
         for(String name : dataFrame.getNames()){
@@ -198,6 +199,7 @@ public final class DataSelector1to1 extends DataSelector {
         JPanel p_vars_available = new JPanel(new BorderLayout());
         p_vars_available.setBorder(BorderFactory.createTitledBorder("Available"));
         p_vars_available.setAlignmentX(Component.LEFT_ALIGNMENT);
+        p_vars_available.setPreferredSize(new Dimension(200, 500));
         p_vars_available.setMaximumSize(new Dimension(200, 500));
 
         JPanel p_vars_controls = new JPanel();
@@ -207,6 +209,7 @@ public final class DataSelector1to1 extends DataSelector {
         
         p_vars_selected.setBorder(selectTitle);
         p_vars_selected.setAlignmentX(Component.RIGHT_ALIGNMENT);
+        p_vars_selected.setPreferredSize(new Dimension(200, 500));
         p_vars_selected.setMaximumSize(new Dimension(200, 500));
 
         add(p_vars_available);

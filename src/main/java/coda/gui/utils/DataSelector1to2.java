@@ -117,6 +117,7 @@ public final class DataSelector1to2 extends DataSelector {
         DefaultListModel<String> model2A = new DefaultListModel<String>();
         DefaultListModel<String> model2B = new DefaultListModel<String>();
 
+        var_group.removeAllItems();
         var_group.addItem("");
         int i = 0;
         for(String name : dataFrame.getNames()){
