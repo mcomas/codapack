@@ -20,6 +20,8 @@
 package coda.gui.utils;
 
 import java.awt.AWTEvent;
+import java.awt.Dialog;
+import java.awt.Dimension;
 import java.awt.Frame;
 import java.awt.GraphicsConfiguration;
 import java.awt.GraphicsDevice;
@@ -35,6 +37,7 @@ import java.awt.event.AWTEventListener;
 import java.awt.event.ComponentEvent;
 
 import javax.swing.JOptionPane;
+import javax.swing.Timer;
 
 /**
  * Places the windows of CoDaPack on the screen of the main window, so that
@@ -137,9 +140,44 @@ public final class WindowPlacement {
     }
 
     /**
+     * Delay before refreshing the frame of a window that has just been shown,
+     * long enough for the window manager to report its decorations.
+     */
+    static final int REFRESH_DELAY_MS = 150;
+
+    /**
+     * Resizes the window by one pixel and back. On Linux, Java learns the
+     * size of the title bar only after the window is shown, and the window
+     * manager can keep a frame taller than the content: the bottom strip is
+     * then not painted until the window is resized. Maximized frames are
+     * left alone, since resizing them would restore their normal size.
+     */
+    public static void refreshFrame(final Window w) {
+        if (w instanceof Frame
+                && (((Frame) w).getExtendedState() & Frame.MAXIMIZED_BOTH) != 0) return;
+        Timer grow = new Timer(REFRESH_DELAY_MS, e -> {
+            if (!w.isShowing()) return;
+            final Dimension size = w.getSize();
+            w.setSize(size.width, size.height + 1);
+            // Restore in a later event, so that the window manager sees
+            // two resizes and redraws the frame.
+            Timer restore = new Timer(50, e2 -> {
+                w.setSize(size);
+                w.validate();
+                w.repaint();
+            });
+            restore.setRepeats(false);
+            restore.start();
+        });
+        grow.setRepeats(false);
+        grow.start();
+    }
+
+    /**
      * Makes every window of the application open over the main window:
      * message dialogs without a parent are centred on it, and any other
      * window shown with its centre outside the main window is moved over it.
+     * The frame of every window is refreshed once it is shown.
      */
     public static void install(final Frame main) {
         JOptionPane.setRootFrame(main);
@@ -148,14 +186,18 @@ public final class WindowPlacement {
             public void eventDispatched(AWTEvent event) {
                 if (event.getID() != ComponentEvent.COMPONENT_SHOWN) return;
                 Object source = event.getSource();
-                if (!(source instanceof Window) || source == main) return;
+                // Only dialogs and frames: popup menus and tooltips are also
+                // windows, and they must stay where Swing puts them.
+                if (!(source instanceof Dialog || source instanceof Frame) || source == main) return;
                 if (!main.isShowing()) return;
                 Window w = (Window) source;
                 if (!isOver(w.getBounds(), main.getBounds())) {
                     centerOn(w, main);
                 }
+                refreshFrame(w);
             }
         };
         Toolkit.getDefaultToolkit().addAWTEventListener(listener, AWTEvent.COMPONENT_EVENT_MASK);
+        refreshFrame(main);
     }
 }
