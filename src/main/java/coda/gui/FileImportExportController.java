@@ -12,6 +12,7 @@ import coda.Variable;
 import coda.gui.menu.ExportRDataMenu;
 import coda.gui.menu.ImportCSVMenu;
 import coda.gui.menu.ImportRDAMenu;
+import coda.gui.menu.ImportPackageDataMenu;
 import coda.gui.menu.ImportXLSMenu;
 import coda.gui.utils.FileNameExtensionFilter;
 import coda.io.ExportData;
@@ -29,6 +30,10 @@ final class FileImportExportController {
 
     static boolean handleAction(String title, CoDaPackMain mainApp, CoDaPackMenu menuBar, JSplitPane splitPane)
             throws javax.script.ScriptException {
+        if (title.equals(menuBar.ITEM_IMPORT_PACKAGES)) {
+            ImportPackageDataMenu.open(mainApp);
+            return true;
+        }
         String ruta = CoDaPackConf.workingDir;
         JFileChooser chooseFile = new JFileChooser(ruta);
 

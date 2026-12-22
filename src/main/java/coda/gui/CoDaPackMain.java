@@ -234,7 +234,7 @@ public final class CoDaPackMain extends JFrame {
         initComponents(false);
     }
     private void initComponents(boolean rcoda_call) {
-        ITEM_APPLICATION_NAME = "CoDaPack v" + CoDaPackConf.getVersion();
+        ITEM_APPLICATION_NAME = "CoDaPack v" + CoDaPackConf.getDisplayVersion();
         outputPanel = new OutputPanel();
         outputPanels = new OutputPanel[1];        
         outputPanels[0] = outputPanel;

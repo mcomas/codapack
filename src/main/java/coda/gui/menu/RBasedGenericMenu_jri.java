@@ -106,6 +106,7 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
     String script_file;
 
     String analysisTitle = "";
+    private Path userScriptPath;
     public RBasedGenericMenu_jri(final CoDaPackMain mainApp, 
                              RScriptEngine r, 
                              String title,
@@ -129,6 +130,15 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
     // R is single-threaded: only one R-based analysis may run at a time,
     // whichever menu started it.
     private static final AtomicBoolean R_ANALYSIS_RUNNING = new AtomicBoolean(false);
+    public static boolean isAnalysisRunning(){
+        return R_ANALYSIS_RUNNING.get();
+    }
+
+    /** Keeps user resources local to this method; shared helpers stay installed. */
+    public void setUserResources(Path script, Path help){
+        userScriptPath = script;
+        yamlFile = help.toString();
+    }
     private JDialog progressDialog;
 
     @Override
@@ -246,7 +256,7 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
             return RPackages.missingPackagesMessage(missing);
         }
 
-        String error = RAnalysisScriptService.prepareAnalysis(re, this.script_file, PLOT_WIDTH, PLOT_HEIGHT);
+        String error = RAnalysisScriptService.prepareAnalysis(re, helperPath(), scriptPath(), PLOT_WIDTH, PLOT_HEIGHT);
         if(error != null){
             return error;
         }
@@ -262,6 +272,7 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
     }
 
     private Path scriptPath(){
+        if(userScriptPath != null) return userScriptPath;
         return Paths.get(CoDaPackConf.rScriptPath, this.script_file);
     }
 

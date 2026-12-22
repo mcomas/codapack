@@ -44,7 +44,11 @@ import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 
-import org.yaml.snakeyaml.Yaml;
+import java.nio.file.Path;
+import java.util.List;
+import java.awt.Component;
+import javax.swing.SwingUtilities;
+import coda.service.UserExtensions;
 
 import coda.ext.json.JSONArray;
 import coda.ext.json.JSONException;
@@ -99,6 +103,8 @@ public class CoDaPackMenu extends JMenuBar {
     public final String ITEM_IMPORT_CSV = "Import CSV/Text Data...";
     public JMenuItem itemImportRDA;
     public final String ITEM_IMPORT_RDA = "Import R Data...";
+    public final String ITEM_IMPORT_PACKAGES = "R package datasets...";
+    public JMenuItem itemImportPackages;
     public JMenu menuExport;
     public final String ITEM_EXPORT = "Export";
     public JMenuItem itemExportXLS;
@@ -318,111 +324,185 @@ public class CoDaPackMenu extends JMenuBar {
         copyRecentFiles();
         loadRecentFiles();
     }
-    // Returns true when every item of the menu is a testing item.
-    public boolean fill_menu(JMenu super_menu, JSONArray json_array) throws JSONException{
-        int children = 0;
-        int testingChildren = 0;
-        for(int i=0;i<json_array.length();i++){
-            if(json_array.get(i) instanceof String){
-                super_menu.addSeparator();
-                continue;
-            }
-            JSONObject json_submenu = json_array.getJSONObject(i);
-            String name = (String)json_submenu.keys().next();
-            
-            if(json_submenu.get(name) instanceof JSONObject){
-                JSONObject json_obj = json_submenu.getJSONObject(name);
-                String id = json_obj.getString("id");
-                item_key.put(name, id);
-                item_ids.add(id);
-                JMenuItem mi = new JMenuItem();
-                if(!CoDaPackMain.R_available && isRDependentMenuId(id)){
-                    mi.setEnabled(false);
-                }
-                boolean groups = false;
-                boolean two_selectors = false;
-                int variable_type = DataSelector.ONLY_NUMERIC;
-                if(json_obj.has("code") && json_obj.getString("code").equals("r")){
-                    if(!CoDaPackMain.R_available){
-                        mi.setEnabled(false);
-                    }
-                    if(json_obj.has("script") & json_obj.has("controls")){
-                        JSONArray json_controls = json_obj.getJSONArray("controls");
-                        String Rscript = json_obj.getString("script");
-                        // System.out.println(json_controls.toString());
-                        if(json_obj.has("options")){
-                            ArrayList<String> loptions = new ArrayList<String>();
-                            if(json_obj.get("options") instanceof String){
-                                loptions.add(json_obj.getString("options"));
-                            }else{
-                                JSONArray options = json_obj.getJSONArray("options");
-                                for(int j = 0; j<options.length(); j++) loptions.add(options.getString(j));
-                            }
-                            if(loptions.contains("groups")){
-                                groups = true;
-                            }
-                            if(loptions.contains("2selectors")){
-                                two_selectors = true;
-                            }
-                            if(loptions.contains("all_variables")){
-                                variable_type = DataSelector.ALL_VARIABLES;
-                            }
-                            if(loptions.contains("only_categoric")){
-                                variable_type = DataSelector.ONLY_CATEGORIC;
-                            }
-                        }
-                        
-                        if(two_selectors){
-                            DataSelector1to2 ds12 = new DataSelector1to2(mainApplication.getActiveDataFrame(), groups, variable_type);
-                            if(json_obj.has("textA")) ds12.setTextA(json_obj.getString("textA"));
-                            if(json_obj.has("textB")) ds12.setTextB(json_obj.getString("textB"));
-                            mainApplication.dynamicMenus.put(id, 
-                                new RBasedGenericMenu_jri(mainApplication, 
-                                                    CoDaPackMain.re, 
-                                                    name,
-                                                    Rscript,
-                                                    json_controls,
-                                                    ds12));
-                        }else{
-                            DataSelector1to1 ds11 = new DataSelector1to1(mainApplication.getActiveDataFrame(), groups, variable_type);
-                            if(json_obj.has("textA")) ds11.setTextSelector(json_obj.getString("textA"));
-                            if(json_obj.has("textB")) ds11.setTextGroups(json_obj.getString("textB"));
-                            mainApplication.dynamicMenus.put(id, 
-                                new RBasedGenericMenu_jri(mainApplication, 
-                                                    CoDaPackMain.re, 
-                                                    name,
-                                                    Rscript,
-                                                    json_controls,
-                                                    ds11));
-                        }
-                        
-                    }
-                }
-                addJMenuItem(super_menu, mi, name);
-                mi.setActionCommand(id);
-                children++;
-                if(json_obj.optBoolean("testing", false)){
-                    testingItems.add(mi);
-                    testingChildren++;
-                }
+    private List<Object> installedMenus = List.of();
+    private final List<JMenu> yamlMenus = new ArrayList<>();
+    private final List<Attachment> staticAttachments = new ArrayList<>();
+    private String loadedExtensionsFolder = "";
+    private record Attachment(JMenu parent, Component component) { }
 
-                //System.out.println(name + "item menu");
-            }else{
-                JMenu sub_menu = new JMenu(name);
-                children++;
-                if(fill_menu(sub_menu, json_submenu.getJSONArray(name))){
-                    markTesting(sub_menu, name);
-                    testingChildren++;
-                }
-                super_menu.add(sub_menu);
-            }
-        }
-        return children > 0 && testingChildren == children;
+    private static final class MenuState {
+        final List<JMenu> roots = new ArrayList<>();
+        final HashMap<String, RBasedGenericMenu_jri> dialogs = new HashMap<>();
+        final HashMap<String, String> keys = new HashMap<>();
+        final HashSet<String> ids = new HashSet<>();
+        final ArrayList<JMenuItem> testing = new ArrayList<>();
+        final List<Attachment> attachments = new ArrayList<>();
+        void dispose() { dialogs.values().forEach(RBasedGenericMenu_jri::dispose); }
     }
 
-    private void markTesting(JMenu menu, String name){
-        menu.setText(name + " [testing]");
-        testingItems.add(menu);
+    private JMenu createMenu(String name) {
+        JMenu menu = new JMenu(name);
+        menu.putClientProperty("codapack.menu.name", name);
+        return menu;
+    }
+
+    private boolean fillMenu(JMenu parent, JSONArray entries, MenuState state,
+            Map<String, UserExtensions.Resources> resources) throws JSONException {
+        int children = 0;
+        int testingChildren = 0;
+        for (int i = 0; i < entries.length(); i++) {
+            if (entries.get(i) instanceof String) { parent.addSeparator(); continue; }
+            JSONObject entry = entries.getJSONObject(i);
+            String name = (String) entry.keys().next();
+            children++;
+            if (entry.get(name) instanceof JSONObject method) {
+                String id = method.getString("id");
+                state.keys.put(name, id);
+                if (!state.ids.add(id)) throw new JSONException("Duplicate method id: " + id);
+                JMenuItem item = new JMenuItem();
+                if (!CoDaPackMain.R_available && (isRDependentMenuId(id) ||
+                        "r".equals(method.optString("code", "")))) item.setEnabled(false);
+                if ("r".equals(method.optString("code", ""))) {
+                    List<String> options = new ArrayList<>();
+                    if (method.has("options")) {
+                        if (method.get("options") instanceof String option) options.add(option);
+                        else {
+                            JSONArray array = method.getJSONArray("options");
+                            for (int j = 0; j < array.length(); j++) options.add(array.getString(j));
+                        }
+                    }
+                    boolean groups = options.contains("groups");
+                    int type = options.contains("only_categoric") ? DataSelector.ONLY_CATEGORIC
+                        : options.contains("all_variables") ? DataSelector.ALL_VARIABLES : DataSelector.ONLY_NUMERIC;
+                    DataSelector selector;
+                    if (options.contains("2selectors")) {
+                        DataSelector1to2 two = new DataSelector1to2(mainApplication.getActiveDataFrame(), groups, type);
+                        if (method.has("textA")) two.setTextA(method.getString("textA"));
+                        if (method.has("textB")) two.setTextB(method.getString("textB"));
+                        selector = two;
+                    } else {
+                        DataSelector1to1 one = new DataSelector1to1(mainApplication.getActiveDataFrame(), groups, type);
+                        if (method.has("textA")) one.setTextSelector(method.getString("textA"));
+                        if (method.has("textB")) one.setTextGroups(method.getString("textB"));
+                        selector = one;
+                    }
+                    RBasedGenericMenu_jri dialog = new RBasedGenericMenu_jri(mainApplication, CoDaPackMain.re,
+                        name, method.getString("script"), method.getJSONArray("controls"), selector);
+                    state.dialogs.put(id, dialog);
+                    if (resources.containsKey(id)) {
+                        var local = resources.get(id);
+                        dialog.setUserResources(local.script(), local.help());
+                    }
+                }
+                addJMenuItem(parent, item, name);
+                item.setActionCommand(id);
+                if (method.optBoolean("testing", false)) { state.testing.add(item); testingChildren++; }
+            } else {
+                JMenu submenu = createMenu(name);
+                if (fillMenu(submenu, entry.getJSONArray(name), state, resources)) {
+                    submenu.setText(name + " [testing]");
+                    state.testing.add(submenu);
+                    testingChildren++;
+                }
+                parent.add(submenu);
+            }
+        }
+        return children > 0 && children == testingChildren;
+    }
+
+    private void planStaticAdditions(JMenu target, JMenu incoming, MenuState state) throws IOException {
+        for (Component component : incoming.getMenuComponents()) {
+            if (component instanceof JMenu submenu) {
+                String name = (String) submenu.getClientProperty("codapack.menu.name");
+                JMenu existing = null;
+                for (Component child : target.getMenuComponents()) {
+                    if (staticAttachments.stream().anyMatch(a -> a.component() == child)) continue;
+                    if (child instanceof JMenuItem item && name.equals(item.getText())) {
+                        if (!(item instanceof JMenu)) throw new IOException(name + " is an installed method, not a submenu.");
+                        existing = (JMenu) item;
+                    }
+                }
+                if (existing != null) { planStaticAdditions(existing, submenu, state); continue; }
+            }
+            state.attachments.add(new Attachment(target, component));
+        }
+    }
+
+    private MenuState prepare(UserExtensions.Loaded definition) throws IOException {
+        MenuState state = new MenuState();
+        try {
+            JSONArray entries = new JSONArray(definition.menus());
+            for (int i = 0; i < entries.length(); i++) {
+                JSONObject entry = entries.getJSONObject(i);
+                String name = (String) entry.keys().next();
+                JMenu menu = createMenu(name);
+                if (fillMenu(menu, entry.getJSONArray(name), state, definition.resources())) {
+                    menu.setText(name + " [testing]"); state.testing.add(menu);
+                }
+                if (name.equals(ITEM_FILE)) planStaticAdditions(menuFile, menu, state);
+                else if (name.equals(ITEM_HELP)) planStaticAdditions(menuHelp, menu, state);
+                else state.roots.add(menu);
+            }
+            return state;
+        } catch (JSONException | RuntimeException error) {
+            state.dispose();
+            throw new IOException("Unable to build menus: " + error.getMessage(), error);
+        } catch (IOException error) { state.dispose(); throw error; }
+    }
+
+    private void install(MenuState state) {
+        mainApplication.dynamicMenus.values().forEach(RBasedGenericMenu_jri::dispose);
+        mainApplication.dynamicMenus.clear();
+        mainApplication.dynamicMenus.putAll(state.dialogs);
+        yamlMenus.forEach(this::remove);
+        yamlMenus.clear();
+        for (Attachment old : staticAttachments) old.parent().remove(old.component());
+        staticAttachments.clear();
+        staticAttachments.addAll(state.attachments);
+        for (Attachment addition : state.attachments) addition.parent().add(addition.component());
+        int index = getComponentZOrder(menuHelp);
+        for (JMenu menu : state.roots) { add(menu, index++); yamlMenus.add(menu); }
+        item_key.clear(); item_key.putAll(state.keys);
+        item_ids.clear(); item_ids.addAll(state.ids);
+        testingItems.clear(); testingItems.addAll(state.testing);
+        setTestingVisible(CoDaPackConf.testing);
+    }
+
+    private void initializeMenus() {
+        try {
+            installedMenus = UserExtensions.readMenu(Path.of(CoDaPackConf.codapack_menu_yaml));
+            try {
+                Path folder = CoDaPackConf.userExtensionsFolder.isBlank() ? null : Path.of(CoDaPackConf.userExtensionsFolder);
+                install(prepare(UserExtensions.load(installedMenus, folder)));
+                loadedExtensionsFolder = folder == null ? "" : folder.toAbsolutePath().normalize().toString();
+            } catch (IOException | RuntimeException error) {
+                install(prepare(UserExtensions.load(installedMenus, null)));
+                reportStartupError(error);
+            }
+        } catch (IOException | RuntimeException error) { reportStartupError(error); }
+    }
+
+    private void reportStartupError(Exception error) {
+        SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(mainApplication,
+            "User methods could not be loaded. Installed menus remain available.\n\n" + error.getMessage(),
+            "CoDaPack menus", JOptionPane.WARNING_MESSAGE));
+    }
+
+    public String getLoadedExtensionsFolder() { return loadedExtensionsFolder; }
+
+    /** Prepare first, persist the folder, then swap the menus on the Swing thread. */
+    public void reloadUserExtensions(String folder) throws IOException {
+        if (RBasedGenericMenu_jri.isAnalysisRunning())
+            throw new IOException("Wait for the current R analysis to finish before reloading user methods.");
+        Path root = folder.isBlank() ? null : Path.of(folder.trim()).toAbsolutePath().normalize();
+        if (root != null) UserExtensions.initialize(root);
+        MenuState state = prepare(UserExtensions.load(installedMenus, root));
+        String selected = root == null ? "" : root.toString();
+        try {
+            if (!selected.equals(CoDaPackConf.userExtensionsFolder)) CoDaPackConf.saveUserExtensionsPreference(selected);
+        } catch (IOException error) { state.dispose(); throw error; }
+        install(state);
+        loadedExtensionsFolder = selected;
     }
 
     // Shows or hides the features under development.
@@ -453,6 +533,7 @@ public class CoDaPackMenu extends JMenuBar {
         itemImportCSV = new JMenuItem();
         itemImportXLS = new JMenuItem();
         itemImportRDA = new JMenuItem();
+        itemImportPackages = new JMenuItem();
         menuExport = new JMenu();
         itemExportCSV = new JMenuItem();
         itemExportXLS = new JMenuItem();
@@ -501,6 +582,8 @@ public class CoDaPackMenu extends JMenuBar {
         addJMenuItem(menuImport, itemImportXLS, ITEM_IMPORT_XLS);
         addJMenuItem(menuImport, itemImportRDA, ITEM_IMPORT_RDA);
         if(!CoDaPackMain.R_available) itemImportRDA.setEnabled(false);
+        addJMenuItem(menuImport, itemImportPackages, ITEM_IMPORT_PACKAGES);
+        if(!CoDaPackMain.R_available) itemImportPackages.setEnabled(false);
 
         menuExport.setText(ITEM_EXPORT);
         menuFile.add(menuExport);
@@ -517,53 +600,12 @@ public class CoDaPackMenu extends JMenuBar {
         add(menuFile);
 
 
-        FileReader file;
-        JSONObject codapack_menu = null;
-        try {
-            
-            /* file = new FileReader("codapack_structure.json");
-            BufferedReader br = new BufferedReader(file);
-            codapack_menu = new JSONObject(br.readLine());
-            file.close();
-            //System.out.println("JSON read");
-            //System.out.println(codapack_menu.toString(2));
-            JSONArray json_array = codapack_menu.getJSONArray("CoDaPack Menu"); */
-            Yaml yaml = new Yaml();
-            InputStream input = new FileInputStream(CoDaPackConf.codapack_menu_yaml);
-
-            // Carreguem el YAML com un Map
-            Map<String, Object> data = yaml.load(input);
-
-            // Convertim el Map a un JSONObject
-            codapack_menu = new JSONObject(data);
-
-            // Obtenim el JSONArray igual que abans
-            JSONArray json_array = codapack_menu.getJSONArray("CoDaPack Menu");
-
-            // (Opcional) Tanquem l'stream
-            input.close();
-
-            for(int i = 0; i < json_array.length(); i++){
-                JSONObject json_item = json_array.getJSONObject(i);
-                String name_item = (String)json_item.keys().next();
-                JMenu menu_item = new JMenu(name_item);
-                if(fill_menu(menu_item, json_item.getJSONArray(name_item))){
-                    markTesting(menu_item, name_item);
-                }
-                add(menu_item);
-            }
-         
-        } catch (IOException ex) {
-            JOptionPane.showMessageDialog(null, "The file is not available");
-        } catch (JSONException ex) {
-            System.out.println(ex.getMessage());
-        }        
-
         menuHelp.setText(ITEM_HELP);
         //addJMenuItem(menuHelp, itemForceUpdate, ITEM_FORCE_UPDATE);
         addJMenuItem(menuHelp, itemAbout, ITEM_ABOUT);
         addJMenuItem(menuHelp, itemR_Test, R_TEST);
         add(menuHelp);
+        initializeMenus();
         setTestingVisible(CoDaPackConf.testing);
 
         menuDevelopment.setText(ITEM_DEVELOPMENT);

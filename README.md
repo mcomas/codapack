@@ -40,6 +40,51 @@ self-contained R script reproducing the analysis with the current selection.
 
 Run the tests with `mvn test`; they do not need R or a display.
 
+## Example datasets (2.04.1)
+
+Use **File > Import > R package datasets...** to browse the datasets installed
+with **coda.base** and **zCompositions**. The dialog shows their descriptions
+and dimensions; choose a dataset and a table name, then click **Import**.
+The catalog is read when the dialog opens. R packages are not attached and
+existing analysis inputs and results in R are preserved.
+
+**Water (+ mdl)** imports the Water measurements together with their individual
+detection limits from mdl. Its censored zeros appear as `0 [limit]` and the
+limits are supplied automatically to analyses through `DL`. The loader checks
+that the limits correspond to the measurements before importing either.
+The separate **mdl** entry imports just the limit matrix as an ordinary table.
+Numeric values, categorical labels and missing values retain the application's
+usual representation. Meaningful R row names are kept in a `.row_names`
+categorical column (with a unique name if needed); unnamed matrix columns
+receive names V1, V2, etc. No closure or zero replacement is performed on import.
+Rename the destination table to import a dataset more than once. R must be
+available, and any running R analysis must finish before opening this dialog.
+
+## User methods (2.04.1)
+
+In **Configuration**, choose an extensions folder and click **Apply**. A new
+or empty folder receives `menu.yaml`, `Rscripts/cdp_group_center.R`,
+`Help/cdp_group_center.yaml` and a README with a working group-centre example.
+The folder is remembered separately from the installed application. Existing
+files are never overwritten; a nonempty folder must already have `menu.yaml`.
+
+Edit these files and click **Reload extensions**. The user YAML has the root
+`CoDaPack Menu:` and may define a new menu such as `User method`, or extend
+an existing path such as `Data > Transformation`. Matching branches are merged
+recursively and installed methods remain intact. Each user method receives a
+visible ` [user]` suffix and an internal `user:` ID prefix automatically.
+
+Invalid definitions leave the currently loaded menus in place. Invalid user
+files at startup are skipped so the installed menus remain available. Reloading
+replaces the previous user entries; leaving the folder blank and applying
+removes them. Wait for any running R analysis to finish before reloading. User methods
+use the installed shared R helpers and support the **R code** export button.
+See [the template guide](src/main/resources/user-extensions/README.md) for the
+schema and an example inside an existing submenu.
+
+This mechanism is included in version 2.04.1, pending archival release. The
+existing version DOI identifies the earlier archived 2.03.11 release.
+
 ## Command line steps to build CoDaPack
 
 Clone codapack from Github and move into codapack's folder
@@ -56,9 +101,9 @@ mvn package
 
 Maven will create the follwing targets:
 
-* `CoDaPack-2.02.21-jar-with-dependencies.jar` jar file with all dependencies needed.
+* `CoDaPack-2.04.1-jar-with-dependencies.jar` jar file with all dependencies needed.
 * `CoDaPack.exe` executable file for Windows.
-* `CoDaPack-2.02.21.dmg` application for MacOSX.
+* `CoDaPack-2.04.1.dmg` application for MacOSX.
 
 ## Citation
 

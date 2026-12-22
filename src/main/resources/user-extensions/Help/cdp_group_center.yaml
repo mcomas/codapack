@@ -1,0 +1,10 @@
+---
+name: 'Group Centers'
+description: >-
+  Computes the closed geometric mean of the selected positive parts in each
+  group. Select at least two numeric parts and a categorical grouping variable.
+  Each observation must have a group and the selected parts must be complete
+  and strictly positive. Closure constant sets the sum of each group centre
+  and must be positive and finite (default 100). The centres are printed in the
+  output panel and returned as a table. No variables are added to the data set.
+references: 'Aitchison, J. (1986). The Statistical Analysis of Compositional Data. Chapman & Hall.'

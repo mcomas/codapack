@@ -29,6 +29,11 @@ import java.io.FileReader;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.nio.file.Paths;
+import java.nio.file.Path;
+import java.nio.file.Files;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.util.logging.Level;
@@ -40,7 +45,7 @@ import java.util.logging.Logger;
 public class CoDaPackConf {
     public static String HTTP_ROOT = "http://ima.udg.edu/codapack/versioning/";
 
-    public static String CoDaVersion = "2 03 11 (2026)";
+    public static String CoDaVersion = "2 04 1 (2027)";
 
     public static int[] getVersionNum(String version_str) {
         int num[] = new int[3];
@@ -54,6 +59,12 @@ public class CoDaPackConf {
     public static String getVersion() {
         String[] version = CoDaVersion.split(" ");
         return version[0] + "." + version[1] + "." + version[2];
+    }
+
+    /** Version and year for the application window. */
+    public static String getDisplayVersion() {
+        String[] parts = CoDaVersion.split(" ", 4);
+        return getVersion() + (parts.length > 3 ? " " + parts[3] : "");
     }
 
     public static String newestVersion(String v1, String v2) {
@@ -114,6 +125,7 @@ public class CoDaPackConf {
     public static String closureTo = "1.0";
     // Show the features under development (menu entries marked "testing: true")
     public static boolean testing = false;
+    public static String userExtensionsFolder = "";
 
     public static String temporalDir = System.getProperty("java.io.tmpdir");
     public static String tmpFile(String fname) {
@@ -264,6 +276,7 @@ public class CoDaPackConf {
             configuration.put("refused-version", refusedVersion);
             configuration.put("closure-to", closureTo);
             configuration.put("testing", testing);
+            configuration.put("user-extensions-folder", userExtensionsFolder);
             configuration.put("r-script-path", rScriptPath);
             PrintWriter printer = new PrintWriter(CoDaPackConf.configurationFile);
 
@@ -306,6 +319,39 @@ public class CoDaPackConf {
         }
     }
 
+    /** Save just this preference, preserving other defaults and unknown keys. */
+    public static void saveUserExtensionsPreference(String folder) throws IOException {
+        Path target = Path.of(configurationFile).toAbsolutePath();
+        Path temporary = null;
+        try {
+            JSONObject values;
+            if (Files.exists(target)) values = new JSONObject(Files.readString(target, StandardCharsets.UTF_8));
+            else {
+                values = new JSONObject();
+                values.put("decimal-format", decimalFormat);
+                values.put("decimal-output", decimalOutputFormat);
+                values.put("decimal-table", decimalTableFormat);
+                values.put("decimal-export", decimalExportFormat);
+                values.put("last-path", workingDir);
+                values.put("refused-version", refusedVersion);
+                values.put("closure-to", closureTo);
+                values.put("testing", testing);
+                values.put("r-script-path", rScriptPath);
+            }
+            values.put("user-extensions-folder", folder);
+            temporary = Files.createTempFile(target.getParent(), ".codapack-", ".tmp");
+            Files.writeString(temporary, values.toString(), StandardCharsets.UTF_8);
+            try {
+                Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException error) {
+                Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
+            }
+            userExtensionsFolder = folder;
+        } catch (JSONException error) {
+            throw new IOException("Unable to update " + target + ": " + error.getMessage(), error);
+        } finally { if (temporary != null) Files.deleteIfExists(temporary); }
+    }
+
     public static void loadConfiguration() {
         try {
             FileReader file = new FileReader(CoDaPackConf.configurationFile);
@@ -313,6 +359,7 @@ public class CoDaPackConf {
             file.close();
             closureTo = configuration.getString("closure-to");
             testing = configuration.optBoolean("testing", false);
+            userExtensionsFolder = configuration.optString("user-extensions-folder", "");
             decimalFormat = (char) configuration.getInt("decimal-format");
             decimalOutputFormat = configuration.getString("decimal-output");
             decimalTableFormat = configuration.getString("decimal-table");

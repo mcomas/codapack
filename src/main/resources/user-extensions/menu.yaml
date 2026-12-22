@@ -1,0 +1,9 @@
+CoDaPack Menu:
+  - User method:
+      - Group Centers:
+          id: GroupCenters
+          code: r
+          script: cdp_group_center.R
+          options: [groups]
+          controls:
+            - numeric: {name: "Closure constant", value: 100}

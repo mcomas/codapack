@@ -26,8 +26,7 @@ identifiers:
     description: "CoDaPack 2.03.11"
 repository-code: "https://github.com/mcomas/codapack"
 license: GPL-3.0-or-later
-version: "2.03.11"
-date-released: "2026-12-18"
+version: "2.04.1"
 keywords:
   - compositional data
   - log-ratio analysis
