@@ -22,6 +22,7 @@ public class ConfigurationMenu extends CoDaPackDialog {
     private final JTextField export = new JTextField(12);
     private final JTextField closure = new JTextField(12);
     private final JCheckBox testing = new JCheckBox("Show features under development");
+    private final JCheckBox updateChecks = new JCheckBox("Check for updates at startup");
     private final JTextField extensionsFolder = new JTextField(32);
     private final JLabel extensionStatus = new JLabel();
 
@@ -34,6 +35,7 @@ public class ConfigurationMenu extends CoDaPackDialog {
         export.setText(CoDaPackConf.decimalExportFormat);
         closure.setText(CoDaPackConf.closureTo);
         testing.setSelected(CoDaPackConf.testing);
+        updateChecks.setSelected(CoDaPackConf.checkUpdatesAtStartup);
         extensionsFolder.setText(CoDaPackConf.userExtensionsFolder);
         JPanel fields = new JPanel(new GridBagLayout());
         String[] labels = {"Decimal character", "Output format", "Table format", "Export format", "Closure to"};
@@ -46,6 +48,8 @@ public class ConfigurationMenu extends CoDaPackDialog {
         GridBagConstraints c = constraints(0, labels.length);
         c.gridwidth = 2;
         fields.add(testing, c);
+        c = constraints(0, labels.length + 1); c.gridwidth = 2;
+        fields.add(updateChecks, c);
 
         JPanel user = new JPanel(new GridBagLayout());
         user.setBorder(BorderFactory.createTitledBorder("User methods"));
@@ -146,6 +150,8 @@ public class ConfigurationMenu extends CoDaPackDialog {
             double sum = Double.parseDouble(closure.getText());
             if (!Double.isFinite(sum) || sum <= 0) throw new IllegalArgumentException("The closure constant must be positive and finite.");
             applyExtensionFolder(false);
+            if (updateChecks.isSelected() != CoDaPackConf.checkUpdatesAtStartup)
+                CoDaPackConf.saveUpdatePreference(updateChecks.isSelected());
             CoDaPackConf.setDecimalTableFormat(table.getText());
             CoDaPackConf.setDecimalFormat(decimal.getText().charAt(0));
             CoDaPackConf.setDecimalOutputFormat(output.getText());

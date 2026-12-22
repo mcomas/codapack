@@ -766,8 +766,7 @@ public final class CoDaPackMain extends JFrame {
          */
         CoDaPackMain main = new CoDaPackMain();
 
-        // UpdateConnection uc = new UpdateConnection(main);
-        // new Thread(uc).start();
+
 
         main.setVisible(true);
         WindowPlacement.install(main);
@@ -784,6 +783,7 @@ public final class CoDaPackMain extends JFrame {
                 main.addDataFrame(df);
             }
         }
+        UpdateController.onStarted(main);
 
     }
 
@@ -792,75 +792,4 @@ public final class CoDaPackMain extends JFrame {
         return ArchiuSeleccionat;
     }
 
-    public static class UpdateConnection implements Runnable {
-        CoDaPackMain main;
-
-        public UpdateConnection(CoDaPackMain main) {
-            this.main = main;
-        }
-
-        public void run() {
-            //checkForUpdate();
-        }
-
-        public void redirectForUpdating(String newversion) {
-            Object[] options = { "Quit and download...",
-                    "No, thanks. Maybe later",
-                    "No, thanks. Stop asking" };
-            int n = JOptionPane.showOptionDialog(main,
-                    "CoDaPack " +
-                            newversion.replace(' ', '.') +
-                            " is now available (you're using " +
-                            CoDaPackConf.CoDaVersion.replace(' ', '.') +
-                            ").",
-                    "Update Available",
-                    JOptionPane.YES_NO_CANCEL_OPTION,
-                    JOptionPane.QUESTION_MESSAGE,
-                    null,
-                    options,
-                    options[1]);
-            if (n == JOptionPane.YES_OPTION) {
-                try {
-                    Desktop.getDesktop().browse(new URI("http://mcomas.net/codapack"));
-                } catch (URISyntaxException | IOException ex) {
-                    AppLogger.error(CoDaPackMain.class, "Unable to open browser for updater", ex);
-                }
-                main.closeApplication();
-            }
-            if (n == JOptionPane.CANCEL_OPTION) {
-                CoDaPackConf.refusedVersion = newversion;
-                CoDaPackConf.saveConfiguration();
-            }
-        }
-        /* 
-        public void checkForUpdate() {
-            try {
-                JSONObject serverData = null;
-
-                System.out.println("Connecting to server...");
-                URL url = new URL(CoDaPackConf.HTTP_ROOT + "codapack-updater.json");
-
-                BufferedReader br = new BufferedReader(new InputStreamReader(url.openStream()));
-                try {
-                    serverData = new JSONObject(br.readLine());
-                } catch (JSONException ex) {
-                    Logger.getLogger(CoDaPackMain.class.getName()).log(Level.SEVERE, null, ex);
-                }
-                br.close();
-                System.out.println("Server version is: " + serverData.getString("codapack-version"));
-                if (CoDaPackConf.updateNeeded(serverData.getString("codapack-version")))
-                    redirectForUpdating(serverData.getString("codapack-version"));
-                else
-                    JOptionPane.showMessageDialog(null, "No update available");
-            } catch (MalformedURLException ex) {
-                Logger.getLogger(CoDaPackMain.class.getName()).log(Level.SEVERE, null, ex);
-            } catch (IOException ex) {
-                Logger.getLogger(CoDaPackMain.class.getName()).log(Level.SEVERE, null, ex);
-            } catch (JSONException ex) {
-                Logger.getLogger(CoDaPackMain.class.getName()).log(Level.SEVERE, null, ex);
-            }
-        }
-        */
-
-    }
 }

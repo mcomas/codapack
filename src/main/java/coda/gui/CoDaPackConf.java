@@ -43,7 +43,6 @@ import java.util.logging.Logger;
  * @author mcomas
  */
 public class CoDaPackConf {
-    public static String HTTP_ROOT = "http://ima.udg.edu/codapack/versioning/";
 
     public static String CoDaVersion = "2 04 1 (2027)";
 
@@ -86,7 +85,7 @@ public class CoDaPackConf {
         return v1;
     }
 
-    public static String codapack_menu_yaml = "codapack_structure.yaml";
+    public static String codapack_menu_yaml = System.getProperty("codapack.menu.file", "codapack_structure.yaml");
     public static boolean updateNeeded(String v) {
         int[] actVersion = getVersionNum(CoDaPackConf.refusedVersion);
         int[] newVersion = new int[3];
@@ -126,6 +125,7 @@ public class CoDaPackConf {
     // Show the features under development (menu entries marked "testing: true")
     public static boolean testing = false;
     public static String userExtensionsFolder = "";
+    public static boolean checkUpdatesAtStartup = true;
 
     public static String temporalDir = System.getProperty("java.io.tmpdir");
     public static String tmpFile(String fname) {
@@ -142,7 +142,7 @@ public class CoDaPackConf {
     public static String recentFiles = Paths.get(workingDir, ".recent_files").toString();
 
 
-    public static String resourcesDir = System.getenv("CDP_RESOURCES");
+    public static String resourcesDir = System.getProperty("codapack.resource.dir", System.getenv("CDP_RESOURCES"));
     static{
         if(resourcesDir == null) resourcesDir = ".";
         System.out.println(String.format("Resources directory at: %s", resourcesDir));
@@ -150,7 +150,7 @@ public class CoDaPackConf {
 
 
     public static String refusedVersion = CoDaVersion;
-    public static String rScriptPath = System.getenv("CDP_R_SCRIPTS");
+    public static String rScriptPath = System.getProperty("codapack.r.scripts", System.getenv("CDP_R_SCRIPTS"));
     static{
         if(rScriptPath == null) rScriptPath = Paths.get(resourcesDir, "Rscripts").toString();
         System.out.println(String.format("R scripts at: %s", rScriptPath));
@@ -276,6 +276,7 @@ public class CoDaPackConf {
             configuration.put("refused-version", refusedVersion);
             configuration.put("closure-to", closureTo);
             configuration.put("testing", testing);
+            configuration.put("check-updates-at-startup", checkUpdatesAtStartup);
             configuration.put("user-extensions-folder", userExtensionsFolder);
             configuration.put("r-script-path", rScriptPath);
             PrintWriter printer = new PrintWriter(CoDaPackConf.configurationFile);
@@ -321,6 +322,14 @@ public class CoDaPackConf {
 
     /** Save just this preference, preserving other defaults and unknown keys. */
     public static void saveUserExtensionsPreference(String folder) throws IOException {
+        savePreference("user-extensions-folder", folder);
+        userExtensionsFolder = folder;
+    }
+    public static void saveUpdatePreference(boolean enabled) throws IOException {
+        savePreference("check-updates-at-startup", enabled);
+        checkUpdatesAtStartup = enabled;
+    }
+    private static void savePreference(String preference, Object value) throws IOException {
         Path target = Path.of(configurationFile).toAbsolutePath();
         Path temporary = null;
         try {
@@ -338,7 +347,9 @@ public class CoDaPackConf {
                 values.put("testing", testing);
                 values.put("r-script-path", rScriptPath);
             }
-            values.put("user-extensions-folder", folder);
+            if (!values.has("user-extensions-folder")) values.put("user-extensions-folder", userExtensionsFolder);
+            if (!values.has("check-updates-at-startup")) values.put("check-updates-at-startup", checkUpdatesAtStartup);
+            values.put(preference, value);
             temporary = Files.createTempFile(target.getParent(), ".codapack-", ".tmp");
             Files.writeString(temporary, values.toString(), StandardCharsets.UTF_8);
             try {
@@ -346,7 +357,7 @@ public class CoDaPackConf {
             } catch (AtomicMoveNotSupportedException error) {
                 Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
             }
-            userExtensionsFolder = folder;
+
         } catch (JSONException error) {
             throw new IOException("Unable to update " + target + ": " + error.getMessage(), error);
         } finally { if (temporary != null) Files.deleteIfExists(temporary); }
@@ -359,6 +370,7 @@ public class CoDaPackConf {
             file.close();
             closureTo = configuration.getString("closure-to");
             testing = configuration.optBoolean("testing", false);
+            checkUpdatesAtStartup = configuration.optBoolean("check-updates-at-startup", true);
             userExtensionsFolder = configuration.optString("user-extensions-folder", "");
             decimalFormat = (char) configuration.getInt("decimal-format");
             decimalOutputFormat = configuration.getString("decimal-output");
@@ -366,7 +378,7 @@ public class CoDaPackConf {
             decimalExportFormat = configuration.getString("decimal-export");
             workingDir = configuration.getString("last-path");
             refusedVersion = configuration.getString("refused-version");
-            rScriptPath = configuration.getString("r-script-path");
+            if (System.getProperty("codapack.resource.dir") == null) rScriptPath = configuration.getString("r-script-path");
         } catch (FileNotFoundException ex) {
             Logger.getLogger(CoDaPackConf.class.getName()).log(Level.SEVERE, null, ex);
         } catch (IOException ex) {

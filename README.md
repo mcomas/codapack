@@ -40,6 +40,19 @@ self-contained R script reproducing the analysis with the current selection.
 
 Run the tests with `mvn test`; they do not need R or a display.
 
+## Internet updates (2.04.1)
+
+Packaged installations can check **Help > Check for updates...** or enable the
+background startup check in **Configuration**. Updates from imae.udg.edu are
+signed, checked for Java/R compatibility and activated as complete versions in
+private user storage. An external updater restarts the program with a recovery
+workspace; failed startup returns to the previous version. Save output and plot
+windows before updating. Older installations first need a full installer.
+
+Maintainers: [update and server preparation guide](docs/updating.md).
+`tools/prepare-imae-server` creates the ignored `imae_server/` deployment tree.
+The release signing private key must stay outside the source and server trees.
+
 ## Example datasets (2.04.1)
 
 Use **File > Import > R package datasets...** to browse the datasets installed

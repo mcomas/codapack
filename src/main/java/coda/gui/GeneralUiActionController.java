@@ -33,6 +33,9 @@ final class GeneralUiActionController {
             handleConfiguration(mainApp);
             return true;
         }
+        if (title.equals(menuBar.ITEM_CHECK_UPDATES)) {
+            UpdateController.check(mainApp, true); return true;
+        }
         if (title.equals(menuBar.ITEM_ABOUT)) {
             new CoDaPackAbout(mainApp).setVisible(true);
             return true;

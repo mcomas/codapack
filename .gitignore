@@ -25,3 +25,6 @@ cdp-windows
 cdp-windows*
 /venv/
 CODA.xlsx
+
+# Generated web-server payloads; do not commit release archives.
+/imae_server/

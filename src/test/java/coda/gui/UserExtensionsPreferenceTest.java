@@ -67,4 +67,19 @@ class UserExtensionsPreferenceTest {
         assertThrows(IOException.class, () -> CoDaPackConf.saveUserExtensionsPreference("new"));
         assertEquals("previous", CoDaPackConf.userExtensionsFolder);
     }
+    @org.junit.jupiter.api.Test void updatePreferencePreservesExtensionFolderAndUnknownKeys() throws Exception {
+        boolean previous = CoDaPackConf.checkUpdatesAtStartup;
+        try {
+            CoDaPackConf.saveUserExtensionsPreference("/tmp/user methods");
+            Path file = Path.of(CoDaPackConf.configurationFile);
+            var json = new coda.ext.json.JSONObject(java.nio.file.Files.readString(file));
+            json.put("future-key", "keep"); java.nio.file.Files.writeString(file, json.toString());
+            CoDaPackConf.saveUpdatePreference(false);
+            var saved = new coda.ext.json.JSONObject(java.nio.file.Files.readString(file));
+            org.junit.jupiter.api.Assertions.assertFalse(saved.getBoolean("check-updates-at-startup"));
+            org.junit.jupiter.api.Assertions.assertEquals("/tmp/user methods", saved.getString("user-extensions-folder"));
+            org.junit.jupiter.api.Assertions.assertEquals("keep", saved.getString("future-key"));
+        } finally { CoDaPackConf.checkUpdatesAtStartup = previous; }
+    }
+
 }

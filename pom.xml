@@ -13,6 +13,34 @@
    <build>
       <plugins>
          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-jar-plugin</artifactId>
+            <version>3.4.1</version>
+            <executions><execution>
+               <id>standalone-updater</id><phase>prepare-package</phase><goals><goal>jar</goal></goals>
+               <configuration>
+                  <classifier>updater</classifier>
+                  <includes><include>coda/update/**</include><include>coda/ext/json/**</include><include>updates/public-key.der</include></includes>
+                  <archive><manifest><mainClass>coda.update.UpdaterMain</mainClass></manifest></archive>
+               </configuration>
+            </execution></executions>
+         </plugin>
+         <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-resources-plugin</artifactId>
+            <version>3.3.1</version>
+            <executions><execution>
+               <id>embed-standalone-updater</id><phase>prepare-package</phase><goals><goal>copy-resources</goal></goals>
+               <configuration>
+                  <outputDirectory>${project.build.outputDirectory}/updater</outputDirectory>
+                  <resources><resource><directory>${project.build.directory}</directory><filtering>false</filtering>
+                     <includes><include>CoDaPack-${project.version}-updater.jar</include></includes>
+                  </resource></resources>
+               </configuration>
+            </execution></executions>
+         </plugin>
+
+         <plugin>
             <groupId>org.codehaus.mojo</groupId>
             <artifactId>exec-maven-plugin</artifactId>
             <version>3.4.0</version>
@@ -61,7 +89,7 @@
             <configuration>
                <archive>
                   <manifest>
-                     <mainClass>coda.gui.CoDaPackMain</mainClass>
+                     <mainClass>coda.update.Launcher</mainClass>
                   </manifest>
                   <manifestEntries>
                      <Built-By>CoDaPack team</Built-By>

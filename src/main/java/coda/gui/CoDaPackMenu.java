@@ -131,6 +131,8 @@ public class CoDaPackMenu extends JMenuBar {
     public final String ITEM_HELP = "Help";
     // public JMenuItem itemForceUpdate;
     // public final String ITEM_FORCE_UPDATE = "Check for Updates";
+    public final String ITEM_CHECK_UPDATES = "Check for updates...";
+    public JMenuItem itemCheckUpdates;
     public JMenuItem itemAbout;
     public final String ITEM_ABOUT = "About";
     public JMenuItem itemR_Test;
@@ -548,6 +550,7 @@ public class CoDaPackMenu extends JMenuBar {
         menuHelp = new JMenu();
         //itemForceUpdate = new JMenuItem();
         itemAbout = new JMenuItem();
+        itemCheckUpdates = new JMenuItem();
         itemR_Test = new JMenuItem();
         if(!CoDaPackMain.R_available) itemR_Test.setEnabled(false);
 
@@ -603,6 +606,7 @@ public class CoDaPackMenu extends JMenuBar {
         menuHelp.setText(ITEM_HELP);
         //addJMenuItem(menuHelp, itemForceUpdate, ITEM_FORCE_UPDATE);
         addJMenuItem(menuHelp, itemAbout, ITEM_ABOUT);
+        addJMenuItem(menuHelp, itemCheckUpdates, ITEM_CHECK_UPDATES);
         addJMenuItem(menuHelp, itemR_Test, R_TEST);
         add(menuHelp);
         initializeMenus();
