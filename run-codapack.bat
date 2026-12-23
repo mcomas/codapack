@@ -1,7 +1,9 @@
-set PATH=R-4.3.1\bin\x64;Rlibraries\rJava\jri;%PATH%
-set JAVA_HOME=jdk
-set R_HOME=R-4.3.1
-set R_LIBS_USER=Rlibraries
-set CDP_R_SCRIPTS=Rscripts
-
-jdk\bin\java -Djava.library.path=Rlibraries\rJava\jri -classpath target\classes;target\dependency\* coda.gui.CoDaPackMain
+@echo off
+setlocal
+cd /d "%~dp0"
+if exist "CoDaPack.exe" (
+  start "" "%~dp0CoDaPack.exe" %*
+  exit /b 0
+)
+echo Build the Windows installer with build-codapack.bat, then run the installed CoDaPack.exe.
+exit /b 1

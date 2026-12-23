@@ -118,7 +118,8 @@ mvn package
 
 Maven creates the application JAR with its dependencies and a standalone updater
 JAR in `target/`. Windows executables and macOS disk images are built separately
-with the platform packaging scripts.
+with the platform packaging scripts. See the [Windows installer guide](docs/windows-installer.md)
+for the automated GitHub Actions build and local Windows commands.
 
 ## Citation
 

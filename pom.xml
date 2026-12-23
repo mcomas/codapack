@@ -235,4 +235,18 @@
          <url>https://nexus.bedatadriven.com/content/groups/public/</url>
       </repository>
    </repositories>
+   <profiles>
+      <profile>
+         <id>windows-launcher</id>
+         <build><plugins><plugin>
+            <groupId>com.akathist.maven.plugins.launch4j</groupId>
+            <artifactId>launch4j-maven-plugin</artifactId>
+            <version>2.7.0</version>
+            <configuration>
+               <infile>${project.build.directory}/windows-launch4j.xml</infile>
+               <disableVersionInfoDefaults>true</disableVersionInfoDefaults>
+            </configuration>
+         </plugin></plugins></build>
+      </profile>
+   </profiles>
 </project>

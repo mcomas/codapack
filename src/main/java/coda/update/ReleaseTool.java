@@ -23,17 +23,25 @@ public final class ReleaseTool {
             Files.write(publicFile,pair.getPublic().getEncoded(),StandardOpenOption.CREATE_NEW); return;
         }
         if(args.length==3 && args[0].equals("refresh")) { refresh(Path.of(args[1]),Path.of(args[2])); return; }
-        if(args.length!=5 || !args[0].equals("prepare")) throw new IllegalArgumentException("Usage: prepare PROJECT SERVER PRIVATE_KEY VERSION | refresh SERVER PRIVATE_KEY | keygen PRIVATE_KEY PUBLIC_KEY");
+        if(args.length==6 && args[0].equals("prepare-platform")) {
+            prepare(Path.of(args[1]),Path.of(args[2]),Path.of(args[3]),args[4],args[5]); return;
+        }
+        if(args.length!=5 || !args[0].equals("prepare")) throw new IllegalArgumentException("Usage: prepare PROJECT SERVER PRIVATE_KEY VERSION | prepare-platform PROJECT SERVER PRIVATE_KEY VERSION PLATFORM | refresh SERVER PRIVATE_KEY | keygen PRIVATE_KEY PUBLIC_KEY");
         prepare(Path.of(args[1]),Path.of(args[2]),Path.of(args[3]),args[4]);
     }
     public static void prepare(Path project,Path server,Path privateFile,String version) throws Exception {
+        prepare(project,server,privateFile,version,UpdateManifest.currentPlatform());
+    }
+    public static void prepare(Path project,Path server,Path privateFile,String version,String platform) throws Exception {
+        if(!List.of("linux-x64","linux-aarch64","windows-x64","macos-x64","macos-aarch64").contains(platform))
+            throw new IllegalArgumentException("Unsupported target platform: "+platform);
         UpdateManifest.versionParts(version);
         if(!coda.gui.CoDaPackConf.getVersion().equals(version)) throw new IOException("pom.xml and CoDaPackConf have different versions.");
         publicDirectory(server);
         publicDirectory(server.resolve("updates"));
         if(!Files.exists(server.resolve("README_DEPLOY.md"))) writePublic(server.resolve("README_DEPLOY.md"),Files.readAllBytes(project.resolve("tools/server-README.md")));
-        for(String platform:List.of("linux-x64","linux-aarch64","windows-x64","macos-x64","macos-aarch64")) {
-            Path dir=server.resolve("updates").resolve(platform);publicDirectory(dir);
+        for(String target:List.of("linux-x64","linux-aarch64","windows-x64","macos-x64","macos-aarch64")) {
+            Path dir=server.resolve("updates").resolve(target);publicDirectory(dir);
             if(!Files.exists(dir.resolve("README.txt"))) writePublic(dir.resolve("README.txt"),"Prepare this platform's release on the matching OS/architecture with tools/prepare-imae-server. No signed manifest is supplied until a compatible build exists.\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
         }
         if(privateFile.toRealPath().startsWith(server.toRealPath()) || privateFile.toRealPath().startsWith(project.toRealPath()))
@@ -45,7 +53,7 @@ public final class ReleaseTool {
             try(var in=archive.getInputStream(archive.getJarEntry("coda/gui/CoDaPackMain.class"))) {
                 byte[] header=in.readNBytes(8); minimumJava=((header[6]&255)<<8 | (header[7]&255))-44;
             }
-            String nativeLibrary=System.getProperty("os.name").startsWith("Windows")?"glass.dll":System.getProperty("os.name").startsWith("Mac")?"libglass.dylib":"libglass.so";
+            String nativeLibrary=platform.startsWith("windows-")?"glass.dll":platform.startsWith("macos-")?"libglass.dylib":"libglass.so";
             if(archive.getJarEntry(nativeLibrary)==null) throw new IOException("Build the application on the target platform before preparing its update.");
             var p=new Properties(); try(var in=archive.getInputStream(archive.getJarEntry("META-INF/maven/EADC/CoDaPack/pom.properties"))) { p.load(in); }
             if(!version.equals(p.getProperty("version"))) throw new IOException("The built jar has a different version.");
@@ -53,7 +61,6 @@ public final class ReleaseTool {
                 if(!Arrays.equals(in.readAllBytes(),UpdateManifest.publicKey().getEncoded())) throw new IOException("The jar trusts a different release key.");
             }
         }
-        String platform=UpdateManifest.currentPlatform();
         Path updates=server.resolve("updates").resolve(platform),release=updates.resolve("releases").resolve(version);
         // Never overwrite immutable release archives. Reusing a version could strand cached clients.
         if(Files.exists(release)) throw new IOException("Release "+version+" already exists. Use a new version or remove an unpublished staging tree explicitly.");
