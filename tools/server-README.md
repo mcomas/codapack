@@ -1,7 +1,9 @@
 # Files to publish below https://imae.udg.edu/codapack/
 
-This directory is generated and excluded from Git. It contains only public
-release files; signing private keys, user settings and workspaces never belong here.
+The public directory scaffold is versioned in Git. Generated ZIPs, JSON
+manifest files and signatures remain ignored. Signing private keys, local SSH
+settings and workspaces never belong here. Binary release assets can be
+distributed through GitHub Releases without adding them to the Git history.
 
 ```
 updates/

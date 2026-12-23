@@ -26,8 +26,14 @@ cdp-windows*
 /venv/
 CODA.xlsx
 
-# Generated web-server payloads; do not commit release archives.
-/imae_server/
+# Public server scaffold; release archives and signed metadata stay generated.
+/imae_server/**
+!/imae_server/README.md
+!/imae_server/updates/
+!/imae_server/updates/*/
+!/imae_server/updates/*/README.txt
+!/imae_server/updates/*/releases/
+!/imae_server/updates/*/releases/.gitkeep
 
 # Local deployment settings and Python tool caches.
 /.imae-deploy.json

@@ -50,7 +50,9 @@ workspace; failed startup returns to the previous version. Save output and plot
 windows before updating. Older installations first need a full installer.
 
 Maintainers: [update and server preparation guide](docs/updating.md).
-`tools/prepare-imae-server` creates the ignored `imae_server/` deployment tree.
+`imae_server/` contains the public deployment scaffold.
+`tools/prepare-imae-server` fills it with generated release files, which stay
+ignored by Git.
 `tools/publish-imae-server` publishes prepared updates through SSH/rsync using
 the ignored local `.imae-deploy.json`; a generic configuration example is provided.
 The release signing private key must stay outside the source and server trees.

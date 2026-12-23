@@ -69,8 +69,10 @@ launched via their manifest (`java -jar ...`), which enters `coda.update.Launche
 
 ## Preparing imae_server
 
-`imae_server/` is generated and excluded by the repository's `.gitignore`. Its
-contents mirror the files to add below `/codapack/` on the web server. Existing
+`imae_server/` has a versioned public scaffold: its README, platform instructions
+and empty release-directory placeholders. Generated ZIPs, JSON manifests and
+signatures are excluded by `.gitignore`. Once prepared, its contents mirror the
+files to add below `/codapack/` on the web server. Existing
 web pages and downloads are not replaced. Each platform has its own signed
 manifest and archive because JavaFX contains platform-specific native libraries.
 Build and prepare on the target OS/architecture; do not copy Linux manifests
@@ -100,6 +102,20 @@ The initial folder prepared here contains Linux x64's 2.04.1 payload. Other
 platform directories contain instructions, not pretend release manifests.
 No installer is generated or uploaded by this tool. The download-page button
 opens `https://imae.udg.edu/codapack/` for full installers.
+
+## Binary assets on GitHub
+
+Keep generated release archives out of the Git history. When a release is ready
+and its binaries correspond to the tagged source, attach the ZIP and its signed
+manifest pair to the matching GitHub Release. Use platform-specific asset names,
+for example `codapack-VERSION-linux-x64-application.zip`,
+`codapack-VERSION-linux-x64-manifest.json` and
+`codapack-VERSION-linux-x64-manifest.sig`, to avoid name collisions across
+platforms. Renaming a ZIP does not change its bytes or digest.
+
+The automatic updater still uses the platform layout on the project web server;
+GitHub Release assets are an additional distribution channel. They are uploaded
+explicitly when publishing a release, not by committing `imae_server` or by CI.
 
 ## Publishing through SSH and rsync
 
