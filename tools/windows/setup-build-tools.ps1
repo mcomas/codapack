@@ -9,7 +9,8 @@ $mavenVersion = '3.9.12'
 $mavenZip = Join-Path $ToolsRoot 'maven.zip'
 $mavenUrl = "https://archive.apache.org/dist/maven/maven-3/$mavenVersion/binaries/apache-maven-$mavenVersion-bin.zip"
 Invoke-WebRequest $mavenUrl -OutFile $mavenZip
-$expected = ((Invoke-WebRequest "$mavenUrl.sha512").Content.Trim() -split '\s+')[0]
+Invoke-WebRequest "$mavenUrl.sha512" -OutFile "$mavenZip.sha512"
+$expected = ((Get-Content "$mavenZip.sha512" -Raw).Trim() -split '\s+')[0]
 if ((Get-FileHash $mavenZip -Algorithm SHA512).Hash -ine $expected) { throw 'Maven checksum mismatch.' }
 Expand-Archive $mavenZip -DestinationPath $ToolsRoot -Force
 $mavenBin = Join-Path $ToolsRoot "apache-maven-$mavenVersion/bin"

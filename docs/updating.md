@@ -75,8 +75,10 @@ signatures are excluded by `.gitignore`. Once prepared, its contents mirror the
 files to add below `/codapack/` on the web server. Existing
 web pages and downloads are not replaced. Each platform has its own signed
 manifest and archive because JavaFX contains platform-specific native libraries.
-Build and prepare on the target OS/architecture; do not copy Linux manifests
-into the Windows or macOS directories.
+Build on the target OS/architecture; do not copy Linux manifests into the
+Windows or macOS directories. A Windows build produced by GitHub Actions can
+be signed on Linux with `tools/prepare-imae-server --windows-input DIRECTORY`;
+see the [Windows installer guide](windows-installer.md).
 
 1. Update `pom.xml`, `CoDaPackConf.CoDaVersion`, packaging version and
    `update-release-notes.txt` consistently. Review `update-requirements.json` for
