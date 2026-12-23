@@ -28,7 +28,8 @@ public final class RPackageDatasetService {
         this.engine = engine;
         try (var input = getClass().getResourceAsStream("/r/package_datasets.R")) {
             if (input == null) throw new IOException("The package dataset loader is missing.");
-            script = new String(input.readAllBytes(), StandardCharsets.UTF_8);
+            // JRI's parser does not accept Windows CRLF in a multiline expression.
+            script = new String(input.readAllBytes(), StandardCharsets.UTF_8).replace("\r\n", "\n").replace('\r', '\n');
         }
     }
 
