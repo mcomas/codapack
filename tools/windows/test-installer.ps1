@@ -1,6 +1,13 @@
 [CmdletBinding()]
 param()
 $ErrorActionPreference = 'Stop'
+
+# Keep repeated builds/tests in the same shell independent of staged runtimes.
+$previousEnvironment = @{}
+foreach ($name in @('JAVA_HOME','R_HOME','R_LIBS','R_LIBS_SITE','R_LIBS_USER','PATH','LOCALAPPDATA','CDP_WORKING_DIR','CDP_RESOURCES','CDP_R_SCRIPTS')) {
+    $previousEnvironment[$name] = [Environment]::GetEnvironmentVariable($name, 'Process')
+}
+try {
 $project = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 Set-Location $project
 [xml]$pom = Get-Content pom.xml -Raw
@@ -44,4 +51,10 @@ try {
 } finally {
     $env:JAVA_TOOL_OPTIONS = $oldJavaOptions
     Get-Process java,javaw -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith("$installed\jdk\", [StringComparison]::OrdinalIgnoreCase) } | Stop-Process -Force
+}
+
+} finally {
+    foreach ($name in $previousEnvironment.Keys) {
+        [Environment]::SetEnvironmentVariable($name, $previousEnvironment[$name], 'Process')
+    }
 }

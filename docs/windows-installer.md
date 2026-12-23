@@ -31,7 +31,7 @@ existing workspace and check a ternary plot, its variable selection and Reset.
 
 ## Build locally on Windows
 
-Use Windows x64, PowerShell 7 (`pwsh`), a Windows x64 JDK 25 and a supported R
+Use Windows x64, PowerShell 7 (`pwsh`), Git, matching Rtools, a Windows x64 JDK 25 and a supported R
 installation (minimum versions are in `update-requirements.json`). Set `JAVA_HOME`
 to the JDK and make `Rscript.exe` available on `PATH`, or set `R_HOME`.
 From the repository root, run:
@@ -47,7 +47,14 @@ published checksums. Run the scripts in the same PowerShell session. Alternative
 provide Maven on `PATH` and set `CODAPACK_ISCC` to `ISCC.exe`. `build-codapack.bat`
 wraps the build script. Outputs are in `target/windows-dist/`.
 
-The build downloads Windows binary R packages and rebuilds the application with
+The current CRAN rJava 1.0-18 Windows binary omits JRI. If its DLL is missing,
+the build downloads the pinned rJava 1.0-18 source, verifies its SHA-256, applies
+[upstream PR #356](https://github.com/s-u/rJava/pull/356) and compiles rJava/JRI
+with Rtools against the bundled R and JDK. The patch is included in
+`tools/windows/rjava-jri.patch`; provenance is recorded in `runtime-versions.txt`.
+GitHub's R setup supplies Rtools. No compiler is needed by end users.
+
+The build downloads other Windows binary R packages and rebuilds the application with
 Windows JavaFX natives. Do not copy a Linux-built fat JAR into a Windows installer.
 Installation is per user by default; configuration and updates use the user's
 local application data directory. Uninstalling does not remove that user data.

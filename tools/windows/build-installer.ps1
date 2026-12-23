@@ -1,6 +1,13 @@
 [CmdletBinding()]
 param([string]$RHome = $env:R_HOME, [string]$Iscc = $env:CODAPACK_ISCC)
 $ErrorActionPreference = 'Stop'
+
+# Keep repeated builds/tests in the same shell independent of staged runtimes.
+$previousEnvironment = @{}
+foreach ($name in @('JAVA_HOME','R_HOME','R_LIBS','R_LIBS_SITE','R_LIBS_USER','PATH')) {
+    $previousEnvironment[$name] = [Environment]::GetEnvironmentVariable($name, 'Process')
+}
+try {
 if (!$IsWindows) { throw 'Build this package on Windows x64.' }
 $project = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 Set-Location $project
@@ -36,6 +43,9 @@ $env:PATH = "$stage/jdk/bin;$stage/R/bin/x64;$stage/R/bin;$env:PATH"
 $rscript = Join-Path $stage 'R/bin/Rscript.exe'
 & $rscript --vanilla tools/windows/install-runtime-packages.R "$stage/Rlibraries"
 if ($LASTEXITCODE -ne 0) { throw 'Unable to install/load bundled R packages.' }
+if (!(Get-ChildItem "$stage/Rlibraries/rJava/jri" -Recurse -Filter jri.dll)) {
+    & ./tools/windows/build-rjava.ps1 -Stage $stage
+}
 if (!(Get-ChildItem "$stage/Rlibraries/rJava/jri" -Recurse -Filter jri.dll)) { throw 'rJava has no JRI DLL.' }
 
 $configuration = (Get-Content 'codapack_launch4j.xml' -Raw).Replace('@VERSION@',$version)
@@ -61,3 +71,9 @@ Get-ChildItem $dist -File | Where-Object Extension -in '.exe','.zip' | ForEach-O
     "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $($_.Name)"
 } | Set-Content "$dist/SHA256SUMS.txt" -Encoding ascii
 Write-Host "Windows outputs: $dist"
+
+} finally {
+    foreach ($name in $previousEnvironment.Keys) {
+        [Environment]::SetEnvironmentVariable($name, $previousEnvironment[$name], 'Process')
+    }
+}
