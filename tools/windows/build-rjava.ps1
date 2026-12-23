@@ -19,7 +19,7 @@ if ((Get-FileHash $archive -Algorithm SHA256).Hash -ine $expected) { throw 'rJav
 if ($LASTEXITCODE -ne 0) { throw 'Cannot extract rJava source.' }
 Push-Location $project
 try {
-    & git apply --directory=target/windows-rjava/rJava tools/windows/rjava-jri.patch
+    & git -c core.autocrlf=false apply --directory=target/windows-rjava/rJava tools/windows/rjava-jri.patch
     if ($LASTEXITCODE -ne 0) { throw 'Cannot apply the pinned upstream JRI patch.' }
     $rscript = Join-Path $Stage 'R/bin/Rscript.exe'
     # GNU make needs paths without spaces. R exposes Windows short path names.

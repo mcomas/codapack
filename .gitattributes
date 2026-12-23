@@ -1,0 +1,2 @@
+# Preserve upstream patch context and shell-script line endings on Windows.
+tools/windows/rjava-jri.patch text eol=lf
