@@ -15,7 +15,7 @@ try {
 }
 $expected = 'a4db39f39cdb05dbfa667ea6e4db9fd3402f395d9ec1a50a18d0397927f1f552'
 if ((Get-FileHash $archive -Algorithm SHA256).Hash -ine $expected) { throw 'rJava source checksum mismatch.' }
-& tar.exe -xzf $archive -C $work
+& "$env:SystemRoot/System32/tar.exe" -xzf $archive -C $work
 if ($LASTEXITCODE -ne 0) { throw 'Cannot extract rJava source.' }
 Push-Location $project
 try {
