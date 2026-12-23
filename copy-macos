@@ -1,72 +1,10 @@
-#!/bin/bash
-
-set -e
-
-OUTDIR=cdp-$VERSION
-JDK_DIRNAME="${JDK_DIRNAME:-jdk}"
-
-# Creem els directoris
-mkdir -p $OUTDIR $OUTDIR/Rlibraries $OUTDIR/Rscripts $OUTDIR/Help
-
-# Descomprimim els programes externs
-JDK_ARCHIVE=$(find -L external-programs -maxdepth 1 -type f \( -iname "*jdk*${VERSION}*.tar.gz" -o -iname "*jdk*${VERSION}*.tgz" \) | sort | tail -n 1)
-if [ -z "$JDK_ARCHIVE" ]; then
-    echo "No macOS JDK archive found in external-programs for $VERSION" >&2
-    exit 1
-fi
-tar xzvf "$JDK_ARCHIVE" -C $OUTDIR
-EXTRACTED_JDK_DIR=$(find "$OUTDIR" -maxdepth 1 -mindepth 1 -type d \( -iname "jdk*" -o -iname "*.jdk" \) | sort | tail -n 1)
-if [ -z "$EXTRACTED_JDK_DIR" ]; then
-    echo "Unable to locate extracted JDK directory in $OUTDIR" >&2
-    exit 1
-fi
-mv "$EXTRACTED_JDK_DIR" "$OUTDIR/$JDK_DIRNAME"
-
-unzip -n external-programs/apache-maven-3.9.2.zip -d $OUTDIR
-cp -rf external-programs/create-dmg $OUTDIR
-
-# Copiem el codi font
-cp -rf src $OUTDIR
-
-# Copiem els Rscripts i Help amb rsync (més robust)
-rsync -av Rscripts/ $OUTDIR/Rscripts/
-rsync -av Help/ $OUTDIR/Help/
-
-# Copiem els scripts de construcció
-cp -f build-codapack-macos $OUTDIR/build-codapack
-cp -f run-codapack-macos $OUTDIR/run-codapack
-cp -f build_app.sh $OUTDIR/build-app
-
-# Generem l’script build-dmg
-cat << EOF > $OUTDIR/build-dmg
-#!/bin/bash
-set -e
-./create-dmg/create-dmg \\
-    --volname "CoDaPack" \\
-    --volicon "src/main/resources/icons.icns" \\
-    --background "src/main/resources/background.png" \\
-    --window-pos 200 120 \\
-    --window-size 800 500 \\
-    --icon-size 100 \\
-    --icon "CoDaPack.app" 200 200 \\
-    --app-drop-link 600 200 \\
-    "CoDaPack-${VERSION}.dmg" \\
-    "CoDaPack.app"
-EOF
-
-chmod +x $OUTDIR/build-dmg
-
-# Altres fitxers de configuració
-cp -f install_packages.R $OUTDIR
-cp -f codapack_structure.yaml $OUTDIR
-cp -f license.txt $OUTDIR
-cp -f pom.xml $OUTDIR
-
-# Permisos
-chmod -R a+x $OUTDIR/apache-maven-3.9.2/bin
-chmod a+x $OUTDIR/build-codapack
-chmod a+x $OUTDIR/run-codapack
-chmod a+x $OUTDIR/build-app
-
-# Empaquetem el resultat final
-(cd $OUTDIR && zip -X -r ../codapack-$VERSION.zip .)
+#!/usr/bin/env bash
+# Export portable sources from Linux; the macOS workflow recovers the pinned R runtime.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")"
+release_version="$(sed -n '0,/<version>/{s/.*<version>\([^<]*\)<\/version>.*/\1/p;}' pom.xml)"
+archive="${CODAPACK_SOURCE_ARCHIVE:-/tmp/CoDaPack-$release_version-${VERSION:-macos-aarch64}-sources.tar.gz}"
+tar --exclude='__pycache__' --exclude='*.pyc' -czf "$archive" src Rscripts Help tools docs pom.xml \
+    README.md license.txt install_packages.R codapack_structure.yaml build-codapack-macos \
+    build_app.sh build_dmg.sh update-requirements.json update-release-notes.txt
+printf 'macOS build sources: %s\nSee docs/macos-installer.md (current installer target: Apple Silicon).\n' "$archive"

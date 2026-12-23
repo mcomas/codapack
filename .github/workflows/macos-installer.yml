@@ -1,0 +1,72 @@
+name: macOS installer
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - '.github/workflows/macos-installer.yml'
+      - 'tools/macos/**'
+      - 'build_app.sh'
+      - 'build_dmg.sh'
+      - 'build-codapack-macos'
+      - 'pom.xml'
+      - 'src/**'
+      - 'Rscripts/**'
+      - 'Help/**'
+      - 'install_packages.R'
+      - 'codapack_structure.yaml'
+      - 'update-requirements.json'
+permissions:
+  contents: read
+concurrency:
+  group: macos-installer-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  installer:
+    runs-on: macos-15
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          architecture: aarch64
+      - name: Install packaging tools
+        run: bash tools/macos/setup-build-tools.sh
+      - name: Build application and run Java tests
+        run: mvn -B package
+      - uses: actions/cache/restore@v4
+        id: runtime-cache
+        with:
+          path: target/macos-runtime-cache
+          key: macos15-arm64-runtime-${{ hashFiles('tools/macos/legacy-runtime.json', 'tools/macos/packages.csv', 'tools/macos/install-runtime-packages.R', 'tools/macos/prepare-runtime.sh', 'tools/macos/runtime-env.sh', 'update-requirements.json') }}
+      - name: Recover legacy R and update required packages
+        run: |
+          mkdir -p target/macos-test
+          bash tools/macos/prepare-runtime.sh 2>&1 | tee target/macos-test/runtime-build.log
+      - uses: actions/cache/save@v4
+        if: steps.runtime-cache.outputs.cache-hit != 'true'
+        with:
+          path: target/macos-runtime-cache
+          key: ${{ steps.runtime-cache.outputs.cache-primary-key }}
+      - name: Assemble application
+        run: bash tools/macos/build-app.sh
+      - name: Create DMG
+        run: bash tools/macos/build-dmg.sh
+      - name: Test installed application and R integration
+        run: bash tools/macos/test-installer.sh
+      - name: Upload installer and build evidence
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: CoDaPack-macos-aarch64
+          path: |
+            target/macos-dist/*
+            target/macos-test/**
+            target/surefire-reports/*.txt
+          compression-level: 0
+          retention-days: 14

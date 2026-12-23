@@ -1,0 +1,24 @@
+#!/bin/bash
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+app="$(cd "$here/../.." && pwd)"
+if [[ "$app" != /Applications/CoDaPack.app ]]; then
+    /usr/bin/osascript -e 'display alert "Install CoDaPack" message "Drag CoDaPack to Applications before opening it."' || true
+    exit 2
+fi
+export JAVA_HOME="$app/Contents/Java"
+export R_HOME="$app/Contents/R_internal/lib/R"
+export R_LIBS="$app/Contents/Rlibraries"
+export R_LIBS_USER="$R_LIBS"
+export R_LIBS_SITE=''
+export PATH="$JAVA_HOME/bin:$R_HOME/bin:$app/Contents/gfortran/bin:$app/Contents/local_libs/bin:$PATH"
+export DYLD_FALLBACK_LIBRARY_PATH="$R_HOME/lib:$R_LIBS/rJava/jri:$JAVA_HOME/lib/server:$app/Contents/local_libs/lib:$app/Contents/gfortran/lib/gcc/aarch64-apple-darwin20.0/14.2.0"
+export CDP_WORKING_DIR="$HOME/Library/Application Support/CoDaPack"
+export CDP_RESOURCES="$here"
+export CDP_R_SCRIPTS="$here/Rscripts"
+mkdir -p "$CDP_WORKING_DIR"
+cd "$here"
+exec "$JAVA_HOME/bin/java" --enable-native-access=ALL-UNNAMED \
+    "-Djava.library.path=$R_LIBS/rJava/jri:$R_HOME/lib" \
+    -Xdock:name=CoDaPack "-Xdock:icon=$app/Contents/Resources/AppIcon.icns" \
+    -jar "$here/target/CoDaPack-@VERSION@-jar-with-dependencies.jar" "$@"

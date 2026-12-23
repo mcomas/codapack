@@ -1,0 +1,15 @@
+{
+  "url": "https://imae.udg.edu/codapack/CoDaPack-2.03.11_arm.dmg",
+  "sha256": "41de034f28fd60813a0ab3a8a3f044ae6d736ee6d1980c09a0b24a031ab48d52",
+  "R": "4.5.1",
+  "gfortran": "14.2.0",
+  "architecture": "arm64",
+  "minimum_macos": "15.0",
+  "install_path": "/Applications/CoDaPack.app",
+  "directories": [
+    "R_internal",
+    "Rlibraries",
+    "gfortran",
+    "local_libs"
+  ]
+}

@@ -78,7 +78,9 @@ manifest and archive because JavaFX contains platform-specific native libraries.
 Build on the target OS/architecture; do not copy Linux manifests into the
 Windows or macOS directories. A Windows build produced by GitHub Actions can
 be signed on Linux with `tools/prepare-imae-server --windows-input DIRECTORY`;
-see the [Windows installer guide](windows-installer.md).
+see the [Windows installer guide](windows-installer.md). The Apple Silicon
+workflow also supplies macOS update inputs, prepared with `--macos-input DIRECTORY`;
+see the [macOS installer guide](macos-installer.md).
 
 1. Update `pom.xml`, `CoDaPackConf.CoDaVersion`, packaging version and
    `update-release-notes.txt` consistently. Review `update-requirements.json` for
