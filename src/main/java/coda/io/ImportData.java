@@ -274,6 +274,7 @@ public class ImportData{
                        variables.add(new Variable(newHeader));
                     }
                 }
+                reader.close();
                 reader = new CSVReader(new FileReader(fname),separator);
             }
 
@@ -325,6 +326,10 @@ public class ImportData{
         } catch (FileNotFoundException ex) {
             
         } catch (IOException ex) {
+        } finally {
+            if (reader != null) {
+                try { reader.close(); } catch (IOException ex) { }
+            }
         }
         DataFrame dataframe = new DataFrame();
         for(Variable vv:variables){

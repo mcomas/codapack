@@ -86,6 +86,17 @@ class ImportDataTest {
     }
 
     @Test
+    void headerlessImportIncludesTheFirstRowAndReleasesTheFile() throws IOException {
+        ImportData.header = false;
+        DataFrame df = importCsv("1;2\n3;4\n");
+        assertEquals(2, df.getMaxVariableLength());
+        assertEquals(1.0, ((Numeric) df.get("Var1").get(0)).getValue(), EPS);
+        assertEquals(4.0, ((Numeric) df.get("Var2").get(1)).getValue(), EPS);
+        // Windows forbids deletion while either pass still holds the CSV open.
+        Files.delete(dir.resolve("data.csv"));
+    }
+
+    @Test
     void parseNonDetectedUsesTheWholeLabel() {
         assertEquals(0.5, ImportData.parseNonDetected("<0.5", "<").detection, EPS);
         assertEquals(0.5, ImportData.parseNonDetected("<DL0.5", "<DL").detection, EPS);
