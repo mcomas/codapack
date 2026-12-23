@@ -1,0 +1,15 @@
+{
+  "minR": "4.3.1",
+  "packages": {
+    "rJava": "0.0",
+    "coda.base": "1.0.8",
+    "zCompositions": "1.6.2",
+    "fpc": "0.0",
+    "cluster": "0.0",
+    "mclust": "0.0",
+    "glmnet": "0.0",
+    "MASS": "0.0",
+    "nnet": "0.0",
+    "knitr": "0.0"
+  }
+}

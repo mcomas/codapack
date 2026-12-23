@@ -1,0 +1,242 @@
+#!/usr/bin/env python3
+"""Publish signed updates through SSH; no website deletions or archive replacements."""
+import argparse
+import datetime as dt
+from dataclasses import dataclass
+import hashlib
+import json
+from pathlib import Path
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+import urllib.request
+import urllib.parse
+import uuid
+
+PROJECT = Path(__file__).resolve().parents[1]
+@dataclass(frozen=True)
+class Deployment:
+    host: str
+    user: str
+    port: int
+    path: str
+    public_url: str
+
+    @property
+    def destination(self):
+        return self.user + "@" + self.host
+
+    def ssh_args(self):
+        return ["ssh", "-p", str(self.port), "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
+                "-o", "ConnectTimeout=10", "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=2"]
+
+
+def load_configuration(file):
+    if not file.is_file():
+        raise ValueError("Create .imae-deploy.json from tools/imae-deploy.example.json first; it is local and ignored by Git.")
+    data = json.loads(file.read_text(encoding="utf-8"))
+    if set(data) != {"host", "user", "port", "path", "public_url"}:
+        raise ValueError("Deployment configuration needs host, user, port, path and public_url only. Keep credentials in SSH.")
+    if not isinstance(data["host"], str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.-]*", data["host"]):
+        raise ValueError("Invalid SSH hostname")
+    if not isinstance(data["user"], str) or not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*", data["user"]):
+        raise ValueError("Invalid SSH username")
+    if type(data["port"]) is not int or not 1 <= data["port"] <= 65535:
+        raise ValueError("Invalid SSH port")
+    path = data["path"]
+    if not isinstance(path, str) or not (path.startswith("~/") or path.startswith("/")) or path in ("/", "~/") or ".." in path.split("/") or "\n" in path:
+        raise ValueError("Use an absolute website path or a path starting with ~/.")
+    url = urllib.parse.urlsplit(data["public_url"])
+    if url.scheme != "https" or not url.netloc or url.username or url.password or url.query or url.fragment or not url.path.endswith("/"):
+        raise ValueError("The public updates URL must use HTTPS and end with /.")
+    return Deployment(**data)
+
+
+PLATFORMS = {"linux-x64", "linux-aarch64", "windows-x64", "macos-x64", "macos-aarch64"}
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, request, fp, code, message, headers, new_url):
+        return None
+
+PUBLIC_HTTP = urllib.request.build_opener(NoRedirect())
+
+
+def digest(path):
+    value = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            value.update(block)
+    return value.hexdigest()
+
+
+def remote(deployment, command):
+    result = subprocess.run(deployment.ssh_args() + [deployment.destination, "sh -c " + shlex.quote(command)], check=True,
+                            text=True, capture_output=True, timeout=120)
+    return result.stdout.strip()
+
+
+def verify_signature(file, signature, key):
+    subprocess.run(["openssl", "pkeyutl", "-verify", "-pubin", "-keyform", "DER",
+                    "-inkey", str(key), "-rawin", "-in", str(file), "-sigfile", str(signature)],
+                   check=True, capture_output=True)
+
+
+def collect(source, key):
+    releases = []
+    if not source.is_dir():
+        raise ValueError("Prepare imae_server first with tools/prepare-imae-server.")
+    for folder in sorted(source.iterdir()):
+        latest = folder / "latest.json"
+        if not latest.is_file():
+            continue  # Unbuilt platform placeholders are not published.
+        if folder.name not in PLATFORMS or folder.is_symlink():
+            raise ValueError("Unexpected platform directory: " + folder.name)
+        signature = folder / "latest.json.sig"
+        verify_signature(latest, signature, key)
+        metadata = json.loads(latest.read_text(encoding="utf-8"))
+        version = metadata.get("version", "")
+        if metadata.get("schema") != 1 or metadata.get("platform") != folder.name:
+            raise ValueError("Invalid platform/schema in " + str(latest))
+        if not re.fullmatch(r"[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}", version):
+            raise ValueError("Invalid release version")
+        expected = f"releases/{version}/application.zip"
+        if metadata.get("archive") != expected:
+            raise ValueError("Unexpected archive path")
+        expires = dt.datetime.fromisoformat(metadata["expires"].replace("Z", "+00:00"))
+        if expires.tzinfo is None:
+            raise ValueError("Manifest expiry needs a timezone.")
+        if expires <= dt.datetime.now(dt.timezone.utc):
+            raise ValueError("Manifest expired; run tools/prepare-imae-server --refresh.")
+        archive = folder / expected
+        names = [latest, signature, archive, archive.parent / "manifest.json", archive.parent / "manifest.sig"]
+        for file in names:
+            if not file.is_file() or file.is_symlink():
+                raise ValueError("Missing or symbolic-link release file: " + str(file))
+        if archive.stat().st_size != metadata["archiveSize"] or digest(archive) != metadata["archiveSha256"]:
+            raise ValueError("Archive does not match signed metadata: " + str(archive))
+        if (archive.parent / "manifest.json").read_bytes() != latest.read_bytes() or (archive.parent / "manifest.sig").read_bytes() != signature.read_bytes():
+            raise ValueError("Latest and versioned manifest/signature pairs differ.")
+        releases.append({"platform": folder.name, "version": version, "archive": archive,
+                         "sha256": metadata["archiveSha256"], "latest": latest, "signature": signature})
+    if not releases:
+        raise ValueError("No complete signed platform releases found.")
+    return releases
+
+
+def check_archives(releases, root, deployment, require_present=False):
+    for release in releases:
+        path = root + "/updates/" + release["platform"] + "/releases/" + release["version"] + "/application.zip"
+        quoted = shlex.quote(path)
+        result = remote(deployment, f"set -eu; if [ -L {quoted} ]; then echo 'Archive is a symbolic link' >&2; exit 1; fi; "
+                        f"if [ -f {quoted} ]; then sha256sum {quoted}; "
+                        f"elif [ -e {quoted} ]; then echo 'Archive is not a regular file' >&2; exit 1; else echo MISSING; fi")
+        if result == "MISSING":
+            if require_present:
+                raise ValueError("Uploaded archive is missing: " + path)
+            print("New archive:", release["platform"], release["version"], flush=True)
+        elif result.split()[0] != release["sha256"]:
+            raise ValueError("Refusing to overwrite a different published archive: " + path)
+        else:
+            print("Archive verified:", release["platform"], release["version"], flush=True)
+
+
+def phase_files(releases):
+    archives, signatures, manifests = [], [], []
+    for release in releases:
+        prefix = release["platform"] + "/"
+        versioned = prefix + "releases/" + release["version"] + "/"
+        archives.append(versioned + "application.zip")
+        signatures.extend([versioned + "manifest.json", versioned + "manifest.sig", prefix + "latest.json.sig"])
+        manifests.append(prefix + "latest.json")
+    return [("1/3 Archives", archives), ("2/3 Signed metadata", signatures), ("3/3 Active manifests", manifests)]
+
+
+def sync_phase(source, root, files, deployment, dry_run):
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", prefix="codapack-publish-") as listing:
+        listing.write("\n".join(files) + "\n")
+        listing.flush()
+        command = ["rsync", "-rltp", "--relative", "--checksum", "--chmod=D755,F644",
+                   "--delay-updates", "--protect-args", "--timeout=120", "--itemize-changes",
+                   "--files-from=" + listing.name, "-e", shlex.join(deployment.ssh_args())]
+        if dry_run:
+            command.append("--dry-run")
+        command.extend([str(source) + "/", deployment.destination + ":" + root + "/updates/"])
+        subprocess.run(command, check=True)
+
+
+def verify_public(releases, deployment):
+    for release in releases:
+        prefix = deployment.public_url + release["platform"] + "/"
+        for name, local, limit in [("latest.json", release["latest"], 2 * 1024 * 1024),
+                                   ("latest.json.sig", release["signature"], 128)]:
+            request = urllib.request.Request(prefix + name, headers={"Cache-Control": "no-cache", "User-Agent": "CoDaPack-publisher"})
+            with PUBLIC_HTTP.open(request, timeout=20) as response:
+                if response.status not in (200, 203) or response.read(limit + 1) != local.read_bytes():
+                    raise ValueError("Public metadata differs from the published release: " + prefix + name)
+        request = urllib.request.Request(prefix + f"releases/{release['version']}/application.zip", method="HEAD")
+        with PUBLIC_HTTP.open(request, timeout=20) as response:
+            if response.status not in (200, 203) or int(response.headers.get("Content-Length", -1)) != release["archive"].stat().st_size:
+                raise ValueError("Public archive is not accessible at its signed size.")
+        print("Public release verified:", prefix + "latest.json", flush=True)
+
+
+def publish(source, releases, deployment, dry_run):
+    path = '"$HOME"/' + shlex.quote(deployment.path[2:]) if deployment.path.startswith("~/") else shlex.quote(deployment.path)
+    root = remote(deployment, 'set -eu; cd ' + path + '; command -v rsync >/dev/null; command -v sha256sum >/dev/null; pwd -P')
+    if not root.startswith("/") or "\n" in root:
+        raise ValueError("Unexpected remote website directory")
+    token = uuid.uuid4().hex
+    lock = root + "/updates/.publish-lock"
+    locked = False
+    try:
+        if not dry_run:
+            updates = shlex.quote(root + "/updates")
+            remote(deployment, f"set -eu; test ! -L {updates}; mkdir -p {updates}; "
+                   f"umask 077; mkdir {shlex.quote(lock)}; printf '%s\\n' {token} > {shlex.quote(lock + '/owner')}")
+            locked = True
+        check_archives(releases, root, deployment)
+        for index, (label, files) in enumerate(phase_files(releases)):
+            print(label + (" (dry run)" if dry_run else ""), flush=True)
+            sync_phase(source, root, files, deployment, dry_run)
+            if index == 0 and not dry_run:
+                check_archives(releases, root, deployment, require_present=True)
+        if dry_run:
+            print("Dry run completed. No remote files were changed.")
+        else:
+            verify_public(releases, deployment)
+            print("Publication completed. Existing web pages and older releases were retained.")
+    finally:
+        if locked:
+            try:
+                remote(deployment, f"set -eu; if [ -f {shlex.quote(lock + '/owner')} ] && "
+                       f"[ \"$(cat {shlex.quote(lock + '/owner')})\" = {token} ]; then "
+                       f"rm {shlex.quote(lock + '/owner')}; rmdir {shlex.quote(lock)}; fi")
+            except Exception as error:
+                print("Could not release deployment lock; inspect " + lock + ": " + str(error), file=sys.stderr)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dry-run", action="store_true", help="Preview rsync changes without changing the server")
+    parser.add_argument("--config", type=Path, default=PROJECT / ".imae-deploy.json", help="Local deployment configuration (not a credential file)")
+    args = parser.parse_args()
+    deployment = load_configuration(args.config)
+    for command in ["ssh", "rsync", "openssl"]:
+        if shutil.which(command) is None:
+            parser.error("Missing command: " + command)
+    source = PROJECT / "imae_server" / "updates"
+    releases = collect(source, PROJECT / "src/main/resources/updates/public-key.der")
+    publish(source, releases, deployment, args.dry_run)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (ValueError, KeyError, OSError, subprocess.SubprocessError) as error:
+        if isinstance(error, subprocess.CalledProcessError) and error.stderr:
+            print(error.stderr.decode() if isinstance(error.stderr, bytes) else error.stderr, file=sys.stderr)
+        print("Publication failed: " + str(error), file=sys.stderr)
+        sys.exit(1)

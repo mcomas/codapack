@@ -1,0 +1,7 @@
+{
+  "host": "updates.example.org",
+  "user": "publisher",
+  "port": 22,
+  "path": "~/www/project",
+  "public_url": "https://updates.example.org/project/updates/"
+}

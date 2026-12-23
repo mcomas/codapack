@@ -51,6 +51,8 @@ windows before updating. Older installations first need a full installer.
 
 Maintainers: [update and server preparation guide](docs/updating.md).
 `tools/prepare-imae-server` creates the ignored `imae_server/` deployment tree.
+`tools/publish-imae-server` publishes prepared updates through SSH/rsync using
+the ignored local `.imae-deploy.json`; a generic configuration example is provided.
 The release signing private key must stay outside the source and server trees.
 
 ## Example datasets (2.04.1)
@@ -112,11 +114,9 @@ cd codapack
 mvn package
 ```
 
-Maven will create the follwing targets:
-
-* `CoDaPack-2.04.1-jar-with-dependencies.jar` jar file with all dependencies needed.
-* `CoDaPack.exe` executable file for Windows.
-* `CoDaPack-2.04.1.dmg` application for MacOSX.
+Maven creates the application JAR with its dependencies and a standalone updater
+JAR in `target/`. Windows executables and macOS disk images are built separately
+with the platform packaging scripts.
 
 ## Citation
 

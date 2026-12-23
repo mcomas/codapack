@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+project_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+release_version="$(sed -n '0,/<version>/{s/.*<version>\([^<]*\)<\/version>.*/\1/p;}' "$project_dir/pom.xml")"
+release_key="${CODAPACK_SIGNING_KEY:-${XDG_DATA_HOME:-$HOME/.local/share}/codapack-release/signing-private.pk8}"
+release_java="${JAVA_HOME:+$JAVA_HOME/bin/}java"
+if [[ -x "$project_dir/.tools/usr/lib/jvm/java-25-openjdk-amd64/bin/java" && -z "${JAVA_HOME:-}" ]]; then
+    release_java="$project_dir/.tools/usr/lib/jvm/java-25-openjdk-amd64/bin/java"
+fi
+if [[ "${1:-}" == "--refresh" && $# == 1 ]]; then
+    exec "$release_java" -cp "$project_dir/target/CoDaPack-$release_version-jar-with-dependencies.jar" \
+        coda.update.ReleaseTool refresh "$project_dir/imae_server" "$release_key"
+fi
+if [[ $# != 0 ]]; then
+    echo "Usage: tools/prepare-imae-server [--refresh]" >&2
+    exit 2
+fi
+exec "$release_java" -cp "$project_dir/target/CoDaPack-$release_version-jar-with-dependencies.jar" \
+    coda.update.ReleaseTool prepare "$project_dir" "$project_dir/imae_server" "$release_key" "$release_version"

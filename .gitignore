@@ -28,3 +28,7 @@ CODA.xlsx
 
 # Generated web-server payloads; do not commit release archives.
 /imae_server/
+
+# Local deployment settings and Python tool caches.
+/.imae-deploy.json
+__pycache__/

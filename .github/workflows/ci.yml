@@ -15,4 +15,8 @@ jobs:
           java-version: '25'
           cache: maven
       - name: Build and run tests
-        run: mvn -B test
+        run: mvn -B package
+      - name: Test release publisher (no network or deployment)
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: python3 -m unittest discover -s tools/tests -p 'test_*.py'
