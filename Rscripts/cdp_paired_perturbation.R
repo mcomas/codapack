@@ -92,7 +92,7 @@ cdp_analysis = function(){
                       capture.output(print(overall, row.names = FALSE)))
     }
   }
-  text_output = gsub("[‘’]", "'", text_output)
+  text_output = gsub("[\u2018\u2019]", "'", text_output)
   
   new_data = list()
   if(V1){

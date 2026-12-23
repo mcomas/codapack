@@ -80,7 +80,7 @@ cdp_analysis = function(){
     COEFS = cbind(category = rownames(est), as.data.frame(est))
   }
   colnames(PROBS) = categories
-  text_output = gsub("[‘’]", "'", text_output)
+  text_output = gsub("[\u2018\u2019]", "'", text_output)
 
   graphname <- sprintf("%s.svg", tempfile())
   svg(graphname, width = PLOT_WIDTH, height = PLOT_HEIGTH)

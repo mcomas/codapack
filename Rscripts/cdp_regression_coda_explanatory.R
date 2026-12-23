@@ -43,7 +43,7 @@ cdp_analysis = function(){
   
   text_output = cdp_print_sbp(BasisX, colnames(X))
   text_output = c(text_output, capture.output(summary(LM)))
-  text_output = gsub("[‘’]", "'", text_output)
+  text_output = gsub("[\u2018\u2019]", "'", text_output)
   
   if(exists('X_new')){
     H_new = coda.base::coordinates(X_new, coda.base::sbp_basis(BasisX))

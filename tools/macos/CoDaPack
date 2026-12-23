@@ -6,6 +6,10 @@ if [[ "$app" != /Applications/CoDaPack.app ]]; then
     /usr/bin/osascript -e 'display alert "Install CoDaPack" message "Drag CoDaPack to Applications before opening it."' || true
     exit 2
 fi
+# Finder may start without a UTF-8 locale. LC_ALL overrides LC_CTYPE.
+unset LC_ALL
+export LANG=en_US.UTF-8
+export LC_CTYPE=en_US.UTF-8
 export JAVA_HOME="$app/Contents/Java"
 export R_HOME="$app/Contents/R_internal/lib/R"
 export R_LIBS="$app/Contents/Rlibraries"

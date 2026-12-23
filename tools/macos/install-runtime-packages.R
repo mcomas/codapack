@@ -13,7 +13,11 @@ if (!validate_only) {
     package <- lock$package[i]
     version <- lock$version[i]
     installed <- tryCatch(packageVersion(package), error = function(e) NULL)
-    if (!is.null(installed) && installed == package_version(version)) next
+    same_version <- !is.null(installed) && installed == package_version(version)
+    # The 2.03.11 DMG lacks Rcpp/include/Rcpp/r, required by RcppEigen.
+    repair_headers <- package == "Rcpp" && same_version &&
+      !file.exists(file.path(LIB, "Rcpp/include/Rcpp/r/check_r_headers.h"))
+    if (same_version && !repair_headers) next
     filename <- paste0(package, "_", version, ".tar.gz")
     archive <- file.path(downloads, filename)
     urls <- c(paste0("https://cloud.r-project.org/src/contrib/", filename),
@@ -26,6 +30,14 @@ if (!validate_only) {
     if (!ok) stop("Unable to download pinned package: ", package)
     actual <- strsplit(system2("/usr/bin/shasum", c("-a", "256", shQuote(archive)), stdout = TRUE), "[[:space:]]+")[[1]][1]
     if (!identical(actual, lock$sha256[i])) stop("Source checksum mismatch: ", package)
+    if (repair_headers) {
+      headers <- "Rcpp/inst/include/Rcpp/r"
+      untar(archive, files = headers, exdir = downloads)
+      stopifnot(file.copy(file.path(downloads, headers), file.path(LIB, "Rcpp/include/Rcpp"),
+                          recursive = TRUE, overwrite = TRUE),
+                file.exists(file.path(LIB, "Rcpp/include/Rcpp/r/check_r_headers.h")))
+      next
+    }
     install.packages(archive, repos = NULL, type = "source", lib = LIB, Ncpus = 1L)
     if (packageVersion(package) != package_version(version)) stop("Package installation failed: ", package)
   }

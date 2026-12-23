@@ -18,7 +18,7 @@ cdp_analysis = function(){
   matriu_a_html <- function(m) {
     html <- "<table>"
     
-    # Capçalera
+    # Header
     html <- paste0(html, "  <tr>")
     for (colname in colnames(m)) {
       html <- paste0(html, "<th>", colname, "</th>")

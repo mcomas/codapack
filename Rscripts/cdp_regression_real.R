@@ -122,7 +122,7 @@ cdp_analysis = function(){
   
   # Output
   cdp_out = list(
-    'text' = gsub("[‘’]", "'", text_output),
+    'text' = gsub("[\u2018\u2019]", "'", text_output),
     'dataframe' = list('coefficients' = NDF),
     'graph' = graphnames,
     'new_data' = new_data

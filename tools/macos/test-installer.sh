@@ -23,6 +23,16 @@ export CDP_WORKING_DIR="$evidence/profile"
 export CDP_RESOURCES="$CODAPACK_APP/Contents/MacOS"
 export CDP_R_SCRIPTS="$CDP_RESOURCES/Rscripts"
 mkdir -p "$CDP_WORKING_DIR"
+# Finder can start embedded R in the C locale. Use the same source encoding as JRI.
+LC_ALL=C "$R_HOME/bin/Rscript" --vanilla -e '
+  options(warn = 2)
+  scripts <- list.files(Sys.getenv("CDP_R_SCRIPTS"), pattern = "[.]R$", all.files = TRUE, full.names = TRUE)
+  stopifnot("cdp_classification_coda_explanatory.R" %in% basename(scripts))
+  for (script in scripts) {
+    input <- file(script, open = "r", encoding = "UTF-8")
+    tryCatch(parse(file = input), finally = close(input))
+  }
+'
 "$R_HOME/bin/Rscript" --vanilla tools/macos/install-runtime-packages.R "$R_LIBS" "$project" validate 2>&1 | tee "$evidence/r-packages.log"
 "$JAVA_HOME/bin/java" --enable-native-access=ALL-UNNAMED -Dprism.order=sw \
     "-Djava.library.path=$R_LIBS/rJava/jri:$R_HOME/lib" \

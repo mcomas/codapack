@@ -12,7 +12,7 @@ cdp_analysis = function(){
   
   mva<-manova(H~GROUP)
   output = "Manova table:"
-  output = c(output, gsub("[‘’]", "'", capture.output(summary(mva, test = V3))))
+  output = c(output, gsub("[\u2018\u2019]", "'", capture.output(summary(mva, test = V3))))
   
   
   ################################
@@ -39,7 +39,7 @@ cdp_analysis = function(){
   EQUAL = c(rep("   ", length(MSSB)-nl-1), " = ", rep("   ", nl))
   MSST = format_matrix(SSTotals)
   
-  output = c(output, sprintf("<br/>R² = 1 - trace(SSResiduals) / trace(SSTotal) = %0.2f", 
+  output = c(output, sprintf("<br/>R\u00b2 = 1 - trace(SSResiduals) / trace(SSTotal) = %0.2f",
                              sum(diag(SSTreatment)) / sum(diag(SSTotals))))
   if(V4){
     output = c(output, "\nSum of Squares Decomposition:")
