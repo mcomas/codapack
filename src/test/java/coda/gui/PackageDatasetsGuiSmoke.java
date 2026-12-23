@@ -13,8 +13,12 @@ import java.awt.Window;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import javax.swing.*;
+import javafx.application.Platform;
+import javafx.scene.text.Font;
 import org.rosuda.JRI.REXP;
 
 /** Optional integration checks requiring R/JRI and a graphical desktop. */
@@ -51,13 +55,41 @@ public final class PackageDatasetsGuiSmoke {
     }
 
     public static void main(String[] args) throws Exception {
+        AtomicReference<Throwable> asynchronousFailure = new AtomicReference<>();
+        Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
+            asynchronousFailure.compareAndSet(null, error);
+            error.printStackTrace();
+        });
         Thread watchdog = new Thread(() -> {
             try { Thread.sleep(45000); } catch (InterruptedException ignored) { return; }
             System.err.println("Timed out waiting for package import GUI"); System.exit(2);
         });
         watchdog.setDaemon(true); watchdog.start();
-        try { execute(Path.of(args[0]), Path.of(args[1])); System.exit(0); }
+        try {
+            // This test disposes its last window before creating the no-R window.
+            // Keep the toolkit alive until all queued scene work has completed.
+            Platform.startup(() -> Platform.setImplicitExit(false));
+            execute(Path.of(args[0]), Path.of(args[1]));
+            checkOutputPanel();
+            if (asynchronousFailure.get() != null)
+                throw new AssertionError("Asynchronous GUI initialization failed", asynchronousFailure.get());
+            System.out.println("PASS: JavaFX fonts and output scenes initialized without asynchronous errors.");
+            System.exit(0);
+        }
         catch (Throwable error) { error.printStackTrace(); System.exit(1); }
+    }
+
+    private static void checkOutputPanel() throws Exception {
+        FutureTask<Void> check = new FutureTask<>(() -> {
+            require(Font.getDefault() != null, "JavaFX default font is unavailable");
+            var scene = CoDaPackMain.outputPanel.getScene();
+            require(scene != null, "JavaFX output scene was not initialized");
+            scene.getRoot().applyCss();
+            scene.getRoot().layout();
+            return null;
+        });
+        Platform.runLater(check);
+        check.get(10, TimeUnit.SECONDS);
     }
 
     private static void execute(Path install, Path work) throws Exception {
@@ -150,12 +182,21 @@ public final class PackageDatasetsGuiSmoke {
                 require(state[0] == 3 && main.getActiveDataFrame() != null, "GUI did not import the selected data");
                 require("Water".equals(main.getActiveDataFrame().name), "Table name was not retained");
                 checkWater(main.getActiveDataFrame());
-                main.dispose();
-                CoDaPackMain.R_available = false;
-                var unavailable = new CoDaPackMain();
-                require(!CoDaPackMain.jMenuBar.itemImportPackages.isEnabled(), "Package menu remained enabled without R"); unavailable.dispose();
             } catch (Exception error) { throw new RuntimeException(error); }
         });
+        checkOutputPanel();
+        AtomicReference<CoDaPackMain> withoutR = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> {
+            try {
+                app.get().dispose();
+                CoDaPackMain.R_available = false;
+                var unavailable = new CoDaPackMain();
+                withoutR.set(unavailable);
+                require(!CoDaPackMain.jMenuBar.itemImportPackages.isEnabled(), "Package menu remained enabled without R");
+            } catch (Exception error) { throw new RuntimeException(error); }
+        });
+        checkOutputPanel();
+        SwingUtilities.invokeAndWait(() -> withoutR.get().dispose());
         DataFrame water = app.get().getActiveDataFrame();
         String[] names = water.getNames().toArray(String[]::new);
         RMatrixTransferService.assignMatrix(engine, water.getDetectionLevel(names), names, "DL");
