@@ -1,6 +1,12 @@
 name: macOS installer
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: macOS runner (deployment target remains macOS 15)
+        type: choice
+        options: [macos-26, macos-15]
+        default: macos-26
   push:
     branches: [master]
     paths:
@@ -23,7 +29,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   installer:
-    runs-on: macos-15
+    runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 90
     defaults:
       run:
@@ -43,7 +49,7 @@ jobs:
         id: runtime-cache
         with:
           path: target/macos-runtime-cache
-          key: macos15-arm64-runtime-${{ hashFiles('tools/macos/legacy-runtime.json', 'tools/macos/packages.csv', 'tools/macos/install-runtime-packages.R', 'tools/macos/prepare-runtime.sh', 'tools/macos/runtime-env.sh', 'update-requirements.json') }}
+          key: macos-arm64-min15-runtime-${{ hashFiles('tools/macos/legacy-runtime.json', 'tools/macos/packages.csv', 'tools/macos/install-runtime-packages.R', 'tools/macos/prepare-runtime.sh', 'tools/macos/runtime-env.sh', 'update-requirements.json') }}
       - name: Recover legacy R and update required packages
         run: |
           mkdir -p target/macos-test

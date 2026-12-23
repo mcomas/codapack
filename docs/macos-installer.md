@@ -7,7 +7,9 @@ previous CoDaPack 2.03.11 ARM DMG; R and gfortran are not rebuilt.
 ## GitHub Actions
 
 Push application or packaging changes to `master`, or select **Actions > macOS
-installer > Run workflow**. Wait for all tests to succeed, then download the
+installer > Run workflow**. The default runner is macOS 26; the manual runner
+selector also allows macOS 15. Native package compilation targets macOS 15 in
+both cases. Wait for all tests to succeed, then download the
 **CoDaPack-macos-aarch64** artifact. It contains:
 
 - `CoDaPack-VERSION-macos-aarch64.dmg`, with Java, R and the required packages.
