@@ -29,10 +29,10 @@ import coda.gui.CoDaPackMain;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Font;
+import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
-import java.awt.Toolkit;
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
 import java.util.ArrayList;
@@ -107,30 +107,31 @@ public abstract class AbstractCoDaDisplay extends JComponent{
         int el = 0;
         float s = config.getSize("data");
 
-        int screenRes = Toolkit.getDefaultToolkit().getScreenResolution();
-        int fontSize = (int)Math.round(11.0 * screenRes / 72.0);
-
-        Font font = new Font("Arial", Font.PLAIN, fontSize);
-        g2.setFont(font);
+        // Swing already applies the display scale to logical font sizes.
+        g2.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
+        FontMetrics metrics = g2.getFontMetrics();
+        int rowHeight = Math.max(metrics.getHeight(), (int)Math.ceil(3 * s)) + 4;
 
         Iterator<LegendItem> it = legendNames.iterator();
         while(it.hasNext()){
             el++;
             LegendItem li = it.next();
+            int centerY = 10 + (el - 1) * rowHeight + rowHeight / 2;
             g2.setColor( config.getColor(li.code) );
             if(li.form == li.DOT){
-                g2.fill(PlotUtils.drawPoint(new Point2D.Double(15, 15 * el), 1.5*s));
+                g2.fill(PlotUtils.drawPoint(new Point2D.Double(15, centerY), 1.5*s));
                 g2.setColor( Color.black );
-                g2.draw(PlotUtils.drawPoint(new Point2D.Double(15, 15 * el), 1.5*s));
+                g2.draw(PlotUtils.drawPoint(new Point2D.Double(15, centerY), 1.5*s));
             }
             if(li.form == li.LINE){
                 g2.setStroke(new BasicStroke(2*config.getSize("Prin.Comp.") ,
                     BasicStroke.JOIN_MITER,
                     BasicStroke.CAP_ROUND));
-                g2.draw(PlotUtils.drawLine(new Point2D.Double(10, 15 * el), new Point2D.Double(20, 15 * el)));
+                g2.draw(PlotUtils.drawLine(new Point2D.Double(10, centerY), new Point2D.Double(20, centerY)));
             }
             g2.setColor(Color.BLACK);
-            g2.drawString(li.text, 30 , 5 + 15 * el);
+            g2.drawString(li.text, 30,
+                    centerY + (metrics.getAscent() - metrics.getDescent()) / 2);
         }
     }
     public class LegendItem{
