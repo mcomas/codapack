@@ -176,6 +176,25 @@ public class DataFrame extends HashMap<String, Variable>{
         alertModification(v);
         return v;
     }
+
+    /** Adds a validated batch and notifies listeners after every column is present. */
+    public void addVariables(java.util.List<Variable> variables) throws DataFrameException {
+        java.util.Set<String> names = new java.util.HashSet<>(keySet());
+        names.addAll(varnames);
+        for (Variable variable : variables) {
+            if (variable == null || variable.getName() == null || variable.getName().isBlank())
+                throw new DataFrameException("Every variable needs a name");
+            if (!names.add(variable.getName()))
+                throw new DataFrameException("Variable name already defined: " + variable.getName());
+        }
+        if (variables.isEmpty()) return;
+        for (Variable variable : variables) {
+            varnames.add(variable.getName());
+            super.put(variable.getName(), variable);
+        }
+        change = true;
+        alertModification(null);
+    }
     public Variable remove(String vname) throws DataFrameException{
         change = true;
         if(!varnames.contains(vname))

@@ -1,3 +1,35 @@
 ---
 name: 'Data.Manipulte.Calculate new Variable Help Menu'
-description: 'This feature calculates a new variable according an R expression that involve the selected varables. The name of new variable and the expression must be expressed on R synthax. A valid variable name consists of letters, numbers and the dot or underline characters. The variable name must start with a letter or the dot not followed by a number.'
+description: >-
+  Calculate one or more variables from an R expression using the selected numeric
+  and categorical variables. Numeric columns are passed as numeric vectors and
+  categorical columns as text. The expression is evaluated with local bindings;
+  ordinary assignments do not replace objects used by other R analyses.
+options:
+  - Input references: >-
+      x1, ..., xk refer to the variables in selection order. You can also use their
+      original names, for example Si / Al. Use backticks for names with spaces,
+      for example `Organic matter` / Total. The positional aliases and data are
+      reserved when they collide with a selected variable name: data[["x1"]]
+      always accesses the original x1 column, and data[["data"]] accesses a column
+      named data. The data table contains only the selected variables.
+  - R expression: >-
+      Return a numeric, text, factor or logical vector, a data.frame, or a plain
+      list of such vectors. For example list(Si / Al, ifelse(Country == "France",
+      "France", "Other")) returns a numeric column and a text column. Factors
+      retain their labels and logical results become categorical TRUE/FALSE values.
+      Matrices and nested lists must be converted explicitly to a data.frame or
+      separate vectors; unsupported object types are rejected.
+  - New variable names: >-
+      This field is mandatory. Enter one name per returned column, separated by
+      commas and in output order, for example ratio, group_label. Names inside
+      the returned data.frame or list are ignored. Output names must be valid R
+      names, unique, and different from all existing variable names. All names
+      and results are validated before any variables are added.
+  - Rows and missing values: >-
+      Each result column must contain one value per table row, or a single
+      constant that is repeated for all rows. Other lengths are rejected. Short
+      input columns are padded with missing values instead of recycled.
+      Numeric missing values become R NA values; categorical na follows the
+      application missing-value convention. Missing numeric results remain
+      missing, and missing categorical results use the usual na marker.

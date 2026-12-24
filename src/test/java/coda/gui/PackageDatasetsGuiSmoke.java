@@ -103,6 +103,7 @@ public final class PackageDatasetsGuiSmoke {
         require(CoDaPackMain.R_available, "R/JRI is unavailable");
         CoDaPackMain.re = RIntegrationService.initializeEngine(new String[]{"--vanilla", "--no-save"});
         var engine = CoDaPackMain.re;
+        coda.service.CalculateVariablesSmoke.run(engine);
         engine.eval("{X <- matrix(999,1,1); GROUP <- 'keep'; cdp_res <- list(sentinel=TRUE)}");
         String[] before = engine.eval("ls(all.names=TRUE)").asStringArray();
         String[] attached = engine.eval("search()").asStringArray();
