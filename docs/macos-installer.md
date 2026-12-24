@@ -38,7 +38,7 @@ and preserves the legacy JRI build. The included gfortran compiler and the
 runner's Apple Command Line Tools provide the compilers. A validated runtime
 cache avoids compiling these packages again for unrelated application changes.
 
-The application uses a fresh Temurin JDK 25 and macOS ARM JavaFX natives.
+The application uses a fresh Azul Zulu JDK 25 and macOS ARM JavaFX natives.
 Preferences and Internet updates live in user storage outside the app bundle.
 
 ## Tests
