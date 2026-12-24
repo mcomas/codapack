@@ -97,9 +97,16 @@ public final class TablePanel extends JPanel{
         table.setColumnSelectionAllowed(true); // allow selection only by columns
         table.setRowSelectionAllowed(false);
         table.getTableHeader().setReorderingAllowed(false); // avoid column reordering
-        table.setRowHeight(22);
+        float fontSize = Math.max(14f, Math.max(table.getFont().getSize2D(),
+                table.getTableHeader().getFont().getSize2D()));
+        table.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 14).deriveFont(fontSize));
+        int textHeight = Math.max(
+                table.getFontMetrics(table.getFont().deriveFont(Font.BOLD, fontSize)).getHeight(),
+                table.getTableHeader().getFontMetrics(table.getTableHeader().getFont()).getHeight());
+        table.setRowHeight(Math.max(22, textHeight + 4));
         // create a row headers with default numbering
         RowNumberTable rowTable = new RowNumberTable(table);
+        rowTable.setPreferredRowHeaderWidth(Math.round(50 * fontSize / 14f));
 
         // add scrolling to table panel
         add(scrollPane1, BorderLayout.CENTER);
@@ -209,7 +216,15 @@ public final class TablePanel extends JPanel{
   }
    
     public void clearData(){
-        table.setModel(new DataTableModel(new DataFrame()));
+        setTableModel(new DataFrame());
+    }
+
+    private void setTableModel(DataFrame dataFrame) {
+        table.setModel(new DataTableModel(dataFrame));
+        int columnWidth = Math.round(75 * table.getFont().getSize2D() / 14f);
+        for (int i = 0; i < table.getColumnCount(); i++) {
+            table.getColumnModel().getColumn(i).setPreferredWidth(columnWidth);
+        }
     }
     JMenuItem menuRenameVariable(DataFrame df, Variable var){
         JMenuItem item = new JMenuItem();
@@ -397,10 +412,10 @@ public final class TablePanel extends JPanel{
         df.addDataFrameListener(new DataFrameListener(){
             @Override
             public void dataFrameModified(DataFrame df) {
-                table.setModel(new DataTableModel(df));
+                setTableModel(df);
             }
         });
-        table.setModel(new DataTableModel(df));
+        setTableModel(df);
     }
     private static Color outputColor = new Color(162,193,215);
     private class DataRenderer extends DefaultTableCellRenderer{
@@ -419,7 +434,7 @@ public final class TablePanel extends JPanel{
             setForeground(Color.black);
             setBackground(Color.white);
             setHorizontalAlignment(SwingConstants.RIGHT);
-            setFont(new Font ("Monospace", Font.PLAIN, 14));
+            setFont(table.getFont());
             
             Variable var = dataFrame.get(column);
             if(row < var.size()){
@@ -432,7 +447,7 @@ public final class TablePanel extends JPanel{
                 }
             }
             if (isSelected){
-                setFont( getFont().deriveFont(Font.BOLD) );
+                setFont(getFont().deriveFont(Font.BOLD, getFont().getSize2D()));
             }
             setText((value == null) ? "" : value.toString());
             return this;

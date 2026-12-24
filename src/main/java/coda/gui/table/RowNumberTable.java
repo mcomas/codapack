@@ -36,6 +36,7 @@ public class RowNumberTable extends JTable implements ChangeListener, PropertyCh
 
     public RowNumberTable(JTable table) {
         main = table;
+        setRowHeight(main.getRowHeight());
         main.addPropertyChangeListener(this);
         setMainTableModel(main.getModel());
 
@@ -149,6 +150,7 @@ public class RowNumberTable extends JTable implements ChangeListener, PropertyCh
         }
 
         if ("rowHeight".equals(e.getPropertyName())) {
+            setRowHeight(main.getRowHeight());
             repaint();
         }
         if ("model".equals(e.getPropertyName())) {
@@ -191,7 +193,7 @@ public class RowNumberTable extends JTable implements ChangeListener, PropertyCh
             }
 
             if (isSelected) {
-                setFont(getFont().deriveFont(Font.BOLD));
+                setFont(getFont().deriveFont(Font.BOLD, getFont().getSize2D()));
             }
 
             setText((value == null) ? "" : value.toString());
