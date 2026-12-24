@@ -22,6 +22,7 @@ source tools/macos/runtime-env.sh
 export CDP_WORKING_DIR="$evidence/profile"
 export CDP_RESOURCES="$CODAPACK_APP/Contents/MacOS"
 export CDP_R_SCRIPTS="$CDP_RESOURCES/Rscripts"
+"$R_HOME/bin/Rscript" --vanilla tools/tests/test_lasso_multinomial.R "$CDP_R_SCRIPTS" 2>&1 | tee "$evidence/lasso-multinomial.log"
 mkdir -p "$CDP_WORKING_DIR"
 # Finder can start embedded R in the C locale. Use the same source encoding as JRI.
 LC_ALL=C "$R_HOME/bin/Rscript" --vanilla -e '

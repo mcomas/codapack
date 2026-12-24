@@ -3,7 +3,7 @@
 # Inputs from CoDaPack:
 #   X      composition (n x D, positive parts)
 #   Y      one real response (menu "X composition, Y real"), or
-#   GROUP  a categorical response with two categories (menu "X composition, Y category")
+#   GROUP  a categorical response with two or more categories
 #   V1     method: "L1-clr", "L1-coda" or "L1-plr"
 #   V2     lambda: "1-SE rule" or "Minimum CV error"
 #   V3     number of cross-validation folds
@@ -19,7 +19,9 @@
 #   L1-plr   1/(D-1) sum_{i<j} |beta*_i - beta*_j|
 #            (Saperas-Riera, Mateu-Figueras and Martin-Fernandez, 2023)
 # The loss is the mean squared error / 2 (gaussian) or the mean negative
-# log-likelihood (binomial), as in glmnet, so lambda is on the glmnet scale.
+# log-likelihood (binomial or multinomial), as in glmnet.
+# Multinomial models use one clr coefficient vector per category and sum
+# the selected penalty over categories; the intercepts are not penalized.
 #
 # L1-coda is solved with glmnet on clr(x): clr rows sum to zero, so adding a
 # constant m to all coefficients does not change the fit, and the lasso
@@ -33,20 +35,38 @@ cdp_check = function(){
 
   cond1 = cdp_check_compositional(X)
   if(!is.null(cond1)) return(cond1)
+  if(any(!is.finite(X))) return("The composition has non-finite values")
 
   if(exists('GROUP')){
+    if(length(GROUP) != nrow(X)) return("The response and composition have different numbers of observations")
     if(any(is.na(GROUP))) return("The response has missing values")
     k = length(unique(GROUP))
     if(k < 2) return("Response must have at least two categories")
-    if(k > 2) return("Only responses with two categories are supported")
+    if(min(table(as.character(GROUP))) < 3)
+      return("Each response category needs at least three observations for stratified cross-validation")
   }else{
     if(NCOL(Y) != 1) return("Select only one numeric response variable")
-    if(any(is.na(Y))) return("The response has missing values")
+    if(NROW(Y) != nrow(X)) return("The response and composition have different numbers of observations")
+    if(any(!is.finite(Y))) return("The response has missing or non-finite values")
   }
 
-  if(!exists('V3') || length(V3) != 1 || is.na(V3) || V3 < 3 || V3 != round(V3))
+  if(!exists('V3') || length(V3) != 1 || !is.numeric(V3) || !is.finite(V3) || V3 < 3 || V3 != round(V3))
     return("The number of cross-validation folds must be an integer of at least 3")
-  if(V3 > nrow(X)) return("There are fewer observations than cross-validation folds")
+  if(!exists('GROUP') && V3 > nrow(X)) return("There are fewer observations than cross-validation folds")
+}
+
+# Assign folds within each category. Every training set retains all categories.
+cdp_stratified_folds = function(group, requested){
+  categories = unique(as.character(group))
+  count = min(table(as.character(group)))
+  if(count < 3) stop("Each response category needs at least three observations")
+  folds = min(requested, count)
+  foldid = integer(length(group))
+  for(category in categories){
+    rows = which(as.character(group) == category)
+    foldid[rows[sample.int(length(rows))]] = rep(seq_len(folds), length.out = length(rows))
+  }
+  foldid
 }
 
 #### Penalties and their proximal operators ####
@@ -187,7 +207,319 @@ cdp_equal_groups = function(b, parts, tol = 1e-8){
   })
 }
 
+#### Joint multinomial models ####
+
+cdp_softmax = function(eta){
+  eta = as.matrix(eta)
+  shifted = eta - apply(eta, 1, max)
+  probabilities = exp(shifted)
+  probabilities / rowSums(probabilities)
+}
+
+cdp_multinomial_loss = function(y, eta){
+  shifted = eta - apply(eta, 1, max)
+  log(rowSums(exp(shifted))) - rowSums(y * shifted)
+}
+
+cdp_penalty_coda = function(b) sum(abs(b - median(b)))
+
+# Translation-invariant median L1 penalty. The optimal centre solves the
+# Huber location equation sum(clip(v - centre, -t, t)) = 0.
+cdp_prox_coda = function(v, t){
+  if(t <= 0 || diff(range(v)) == 0) return(v)
+  centre = stats::uniroot(function(m) sum(pmax(-t, pmin(t, v - m))),
+                           range(v), tol = 1e-14 * max(1, max(abs(v))))$root
+  b = centre + sign(v - centre) * pmax(abs(v - centre) - t, 0)
+  b + mean(v) - mean(b)
+}
+
+cdp_multinomial_penalty = function(method){
+  switch(method, 'L1-clr' = cdp_penalty_zero_sum,
+         'L1-coda' = cdp_penalty_coda, 'L1-plr' = cdp_penalty_plr)
+}
+
+cdp_multinomial_prox = function(method){
+  switch(method, 'L1-clr' = cdp_prox_zero_sum,
+         'L1-coda' = cdp_prox_coda, 'L1-plr' = cdp_prox_plr)
+}
+
+cdp_fit_multinomial = function(Z, y, lambda, a, b, L, method,
+                               maxit = 20000, tol = 1e-7){
+  n = nrow(Z)
+  prox = cdp_multinomial_prox(method)
+  penalty = cdp_multinomial_penalty(method)
+  objective = function(a, b){
+    mean(cdp_multinomial_loss(y, sweep(Z %*% b, 2, a, '+'))) +
+      lambda * sum(apply(b, 2, penalty))
+  }
+  old_a = a; old_b = b; extrap_a = a; extrap_b = b; momentum = 1
+  old_objective = objective(a, b)
+  for(iteration in seq_len(maxit)){
+    residual = cdp_softmax(sweep(Z %*% extrap_b, 2, extrap_a, '+')) - y
+    next_a = extrap_a - colMeans(residual) / L
+    next_a = next_a - mean(next_a)
+    candidate = extrap_b - crossprod(Z, residual) / (n * L)
+    candidate = sweep(candidate, 2, colMeans(candidate))
+    next_b = vapply(seq_len(ncol(y)), function(k) prox(candidate[,k], lambda / L), numeric(ncol(Z)))
+    value = objective(next_a, next_b)
+    if(value > old_objective + 1e-12 * max(1, abs(old_objective))){
+      momentum = 1; extrap_a = old_a; extrap_b = old_b
+      next
+    }
+    change = max(abs(c(next_a - old_a, next_b - old_b)))
+    # A small parameter step alone is insufficient when the design has a
+    # large Lipschitz constant: also check the proximal gradient mapping.
+    stationarity = L * max(abs(c(next_a - extrap_a, next_b - extrap_b)))
+    next_momentum = (1 + sqrt(1 + 4 * momentum^2)) / 2
+    extrap_a = next_a + (momentum - 1) / next_momentum * (next_a - old_a)
+    extrap_b = next_b + (momentum - 1) / next_momentum * (next_b - old_b)
+    old_a = next_a; old_b = next_b; momentum = next_momentum; old_objective = value
+    if(max(change, stationarity) <= tol * max(1, max(abs(c(next_a, next_b)))))
+      return(list(a = next_a, beta = next_b, converged = TRUE))
+  }
+  list(a = old_a, beta = old_b, converged = FALSE)
+}
+
+cdp_multinomial_lambda = function(CLR, y, method, nlambda = 50){
+  Z = sweep(CLR, 2, colMeans(CLR))
+  gradient = crossprod(Z, sweep(-y, 2, colMeans(y), '+')) / nrow(Z)
+  largest = max(vapply(seq_len(ncol(y)), function(k){
+    if(method == 'L1-coda') max(abs(gradient[,k])) else cdp_lambda_max(gradient[,k], method)
+  }, numeric(1)))
+  largest = max(largest, .Machine$double.eps)
+  ratio = if(nrow(Z) > ncol(Z)) 1e-3 else 1e-2
+  largest * exp(seq(0, log(ratio), length.out = nlambda))
+}
+
+cdp_multinomial_path = function(CLR, y, lambda, method){
+  centres = colMeans(CLR)
+  Z = sweep(CLR, 2, centres)
+  # The largest eigenvalue of diag(p) - p p' is at most 1/2.
+  L = 0.5 * svd(cbind(1, Z), nu = 0, nv = 0)$d[1]^2 / nrow(Z)
+  a = log(colMeans(y)); a = a - mean(a)
+  b = matrix(0, ncol(Z), ncol(y))
+  intercept = matrix(0, ncol(y), length(lambda))
+  beta = array(0, c(ncol(Z), ncol(y), length(lambda)),
+               dimnames = list(colnames(CLR), colnames(y), NULL))
+  converged = logical(length(lambda))
+  for(i in seq_along(lambda)){
+    fit = cdp_fit_multinomial(Z, y, lambda[i], a, b, L, method)
+    a = fit$a; b = fit$beta
+    raw_intercept = a - drop(centres %*% b)
+    intercept[,i] = raw_intercept - mean(raw_intercept)
+    beta[,,i] = b
+    converged[i] = fit$converged
+  }
+  list(intercept = intercept, beta = beta, converged = converged)
+}
+
+cdp_multinomial_cv = function(CLR, y, method, foldid, lambda = NULL){
+  if(is.null(lambda)) lambda = cdp_multinomial_lambda(CLR, y, method)
+  fit = cdp_multinomial_path(CLR, y, lambda, method)
+  folds = max(foldid)
+  loss = matrix(NA_real_, nrow(y), length(lambda))
+  preval = array(NA_real_, c(nrow(y), ncol(y), length(lambda)))
+  converged = fit$converged
+  for(fold in seq_len(folds)){
+    train = foldid != fold
+    validation = cdp_multinomial_path(CLR[train,,drop = FALSE], y[train,,drop = FALSE], lambda, method)
+    converged = converged & validation$converged
+    for(i in seq_along(lambda)){
+      eta = sweep(CLR[!train,,drop = FALSE] %*% validation$beta[,,i],
+                  2, validation$intercept[,i], '+')
+      preval[!train,,i] = eta
+      loss[!train,i] = 2 * cdp_multinomial_loss(y[!train,,drop = FALSE], eta)
+    }
+  }
+  c(fit, cdp_multinomial_cv_statistics(loss, foldid),
+    list(lambda = lambda, preval = preval, usable = converged))
+}
+
+cdp_multinomial_cv_statistics = function(loss, foldid){
+  folds = max(foldid)
+  cvm = colMeans(loss)
+  fold_means = vapply(seq_len(folds), function(fold) colMeans(loss[foldid == fold,,drop = FALSE]),
+                      numeric(ncol(loss)))
+  weights = tabulate(foldid, nbins = folds) / length(foldid)
+  list(cvm = cvm, cvsd = sqrt(drop((fold_means - cvm)^2 %*% weights) / (folds - 1)))
+}
+
+cdp_multinomial_glmnet = function(CLR, y, categories, foldid){
+  response = factor(categories[max.col(y, ties.method = 'first')], levels = categories)
+  cv = glmnet::cv.glmnet(CLR, response, family = 'multinomial', foldid = foldid,
+                         standardize = FALSE, type.multinomial = 'ungrouped',
+                         type.measure = 'deviance', nlambda = 50, keep = TRUE)
+  gamma = array(0, c(ncol(CLR), length(categories), length(cv$lambda)),
+                dimnames = list(colnames(CLR), categories, NULL))
+  beta = gamma
+  for(k in seq_along(categories)){
+    coefficients = as.matrix(cv$glmnet.fit$beta[[categories[k]]])
+    gamma[,k,] = coefficients
+    beta[,k,] = sweep(coefficients, 2, colMeans(coefficients))
+  }
+  intercept = cv$glmnet.fit$a0[categories,,drop = FALSE]
+  intercept = sweep(intercept, 2, colMeans(intercept))
+  preval = cv$fit.preval[,categories,,drop = FALSE]
+  usable = apply(preval, 3, function(values) all(is.finite(values)))
+  loss = vapply(seq_along(cv$lambda), function(i) 2 * cdp_multinomial_loss(y, preval[,,i]),
+                 numeric(nrow(y)))
+  c(list(lambda = cv$lambda, intercept = intercept, beta = beta, gamma = gamma,
+          preval = preval, usable = usable), cdp_multinomial_cv_statistics(loss, foldid))
+}
+
+
+cdp_lasso_svg = function(draw){
+  path = tempfile(fileext = '.svg')
+  grDevices::svg(path, width = PLOT_WIDTH, height = PLOT_HEIGTH)
+  on.exit(grDevices::dev.off())
+  draw()
+  path
+}
+
+cdp_analysis_multinomial = function(){
+  method = V1
+  categories = unique(as.character(GROUP))
+  K = length(categories)
+  parts = colnames(X)
+  n = nrow(X); D = ncol(X)
+  y = outer(as.character(GROUP), categories, '==') * 1.0
+  colnames(y) = categories
+  CLR = coda.base::coordinates(X, 'clr')
+  colnames(CLR) = parts
+  set.seed(1234567)
+  foldid = cdp_stratified_folds(GROUP, V3)
+  # glmnet cannot fit a design with no varying columns. Its intercept-only
+  # model is also handled by the proximal solver, without dropping categories.
+  constant = all(vapply(seq_len(D), function(j) all(CLR[,j] == CLR[1,j]), logical(1)))
+  fit = if(method == 'L1-coda' && !constant){
+    cdp_multinomial_glmnet(CLR, y, categories, foldid)
+  }else{
+    cdp_multinomial_cv(CLR, y, method, foldid)
+  }
+  usable = which(fit$usable & is.finite(fit$cvm) & is.finite(fit$cvsd))
+  if(length(usable) == 0)
+    stop('No lambda has complete, converged cross-validation fits. Try fewer parts or more observations.')
+  lambda = fit$lambda[usable]
+  cvm = fit$cvm[usable]; cvsd = fit$cvsd[usable]
+  minimum = which.min(cvm)
+  one_se = which.max(ifelse(cvm <= cvm[minimum] + cvsd[minimum], lambda, -Inf))
+  selected = if(V2 == '1-SE rule') one_se else minimum
+  index = usable[selected]
+  beta = fit$beta[,,index]
+  intercept = fit$intercept[,index]
+  probabilities = cdp_softmax(sweep(CLR %*% beta, 2, intercept, '+'))
+  cv_probabilities = cdp_softmax(fit$preval[,,index])
+  colnames(probabilities) = colnames(cv_probabilities) = categories
+  fitted_class = categories[max.col(probabilities, ties.method = 'first')]
+  cv_class = categories[max.col(cv_probabilities, ties.method = 'first')]
+  confusion = table(factor(as.character(GROUP), levels = categories),
+                     factor(cv_class, levels = categories), dnn = c('Observed', 'Predicted'))
+
+  coefficients = do.call(rbind, lapply(seq_len(K), function(k){
+    data.frame(category = categories[k], term = c('(Intercept)', parts),
+                clr.coefficient = c(intercept[k], beta[,k]))
+  }))
+  contrasts = do.call(rbind, lapply(seq.int(2, K), function(k){
+    data.frame(category = categories[k], reference = categories[1], term = c('(Intercept)', parts),
+                log.odds.coefficient = c(intercept[k] - intercept[1], beta[,k] - beta[,1]))
+  }))
+  probability_names = paste0(make.names(categories, unique = TRUE), '.p')
+  predictions = data.frame(observation = as.numeric(seq_len(n)), observed = as.character(GROUP),
+                            fitted.class = fitted_class, cv.class = cv_class, fold = as.numeric(foldid))
+  for(k in seq_len(K)){
+    predictions[[paste0('fitted.', probability_names[k])]] = probabilities[,k]
+    predictions[[paste0('cv.', probability_names[k])]] = cv_probabilities[,k]
+  }
+  confusion_table = data.frame(observed = categories)
+  for(k in seq_len(K)) confusion_table[[paste0('predicted.', make.names(categories, unique = TRUE)[k])]] = as.numeric(confusion[,k])
+
+  text_output = c('PENALIZED MULTINOMIAL REGRESSION WITH A COMPOSITIONAL EXPLANATORY VARIABLE',
+    sprintf('Method: %s; the penalty is summed over categories (intercepts unpenalized)', method),
+    sprintf('Observations: %d, parts: %d, categories: %d, stratified CV folds: %d', n, D, K, max(foldid)),
+    sprintf('Categories: %s', paste(categories, collapse = ', ')),
+    if(any(probability_names != paste0(categories, '.p')))
+      paste('Probability columns:', paste(sprintf("'%s' -> %s", categories, probability_names), collapse = '; ')),
+    if(max(foldid) < V3) sprintf('CV folds reduced from %d to %d to retain every category in each fold.', V3, max(foldid)),
+    '',
+    sprintf('lambda with minimum CV deviance: %.6g (deviance %.6g)', lambda[minimum], cvm[minimum]),
+    sprintf('lambda with the 1-SE rule:      %.6g (deviance %.6g)', lambda[one_se], cvm[one_se]),
+    sprintf('Selected lambda: %.6g (%s)', lambda[selected], V2),
+    sprintf('Complete, converged CV paths: %d of %d', length(usable), length(fit$lambda)),
+    '',
+    'Class-specific clr coefficients sum to zero over parts.',
+    sprintf("Log-odds contrasts use reference category '%s'.", categories[1]),
+    'Coefficients and reference contrasts are returned in separate tables.',
+    '', 'Confusion matrix from out-of-fold predictions at the selected lambda:',
+    capture.output(print(confusion)),
+    sprintf('Out-of-fold accuracy: %.4f', mean(cv_class == as.character(GROUP))),
+    sprintf('Out-of-fold multinomial deviance: %.6g',
+            2 * mean(cdp_multinomial_loss(y, fit$preval[,,index]))),
+    'These predictions use the same cross-validation folds used to choose lambda.', '')
+
+  for(k in seq_len(K)){
+    text_output = c(text_output, sprintf("Category '%s':", categories[k]))
+    if(method == 'L1-clr'){
+      selected_parts = parts[abs(beta[,k]) > 1e-8 * max(1, abs(beta[,k]))]
+      text_output = c(text_output, paste('  Selected parts:', if(length(selected_parts)) paste(selected_parts, collapse = ', ') else 'none'))
+    }else if(method == 'L1-coda'){
+      median_value = if(is.null(fit$gamma)) median(beta[,k]) else -mean(fit$gamma[,k,index])
+      at_median = abs(beta[,k] - median_value) <= 1e-8 * max(1, abs(beta[,k]))
+      text_output = c(text_output, sprintf('  Coefficient median: %.6f', median_value),
+        paste('  Parts at the median:', if(any(at_median)) paste(parts[at_median], collapse = ', ') else 'none'),
+        paste('  Parts away from the median:', if(any(!at_median)) paste(parts[!at_median], collapse = ', ') else 'none'))
+    }else{
+      text_output = c(text_output, cdp_equal_groups(beta[,k], parts))
+    }
+  }
+
+  graphs = c('Cross-validation' = cdp_lasso_svg(function(){
+    plot(log(lambda), cvm, pch = 20, col = 'red', ylim = range(c(cvm - cvsd, cvm + cvsd)),
+         xlab = 'log(lambda)', ylab = 'Multinomial deviance', main = 'Stratified cross-validation')
+    nonzero = cvsd > 0
+    if(any(nonzero)) arrows(log(lambda[nonzero]), cvm[nonzero] - cvsd[nonzero], log(lambda[nonzero]),
+                           cvm[nonzero] + cvsd[nonzero], length = 0.02, angle = 90, code = 3, col = 'grey50')
+    abline(v = log(lambda[c(minimum, one_se)]), lty = c(2, 3))
+  }))
+  for(k in seq_len(K)){
+    paths = matrix(fit$beta[,k,usable], nrow = D)
+    path_file = cdp_lasso_svg(function(){
+      matplot(log(lambda), t(paths), type = 'l', lty = 1, col = seq_len(D),
+              xlab = 'log(lambda)', ylab = 'clr coefficient', main = sprintf('%s: %s', method, categories[k]))
+      abline(h = 0, col = 'grey'); abline(v = log(lambda[selected]), lty = 2)
+      if(method == 'L1-coda'){
+        medians = if(is.null(fit$gamma)) apply(paths, 2, median) else
+          -colMeans(matrix(fit$gamma[,k,usable], nrow = D))
+        lines(log(lambda), medians, col = adjustcolor('black', alpha.f = 0.3), lwd = 5)
+      }
+      legend_text = if(D <= 12) parts else character(0)
+      legend_color = if(D <= 12) grDevices::palette()[((seq_len(D) - 1) %% length(grDevices::palette())) + 1] else character(0)
+      legend_width = rep(1, length(legend_text))
+      if(method == 'L1-coda'){
+        legend_text = c(legend_text, 'median')
+        legend_color = c(legend_color, adjustcolor('black', alpha.f = 0.3))
+        legend_width = c(legend_width, 5)
+      }
+      if(length(legend_text)) legend('topright', legend = legend_text, col = legend_color,
+                                    lty = 1, lwd = legend_width, cex = 0.7, bty = 'n')
+    })
+    graphs = c(graphs, setNames(path_file, paste('Coefficients:', categories[k])))
+  }
+  new_data = list()
+  if(V4){
+    new_data = as.data.frame(probabilities)
+    names(new_data) = probability_names
+    new_data[['lasso.class']] = fitted_class
+  }
+  list(text = text_output, dataframe = list(lasso_coefficients = coefficients,
+       lasso_class_contrasts = contrasts, lasso_predictions = predictions,
+       lasso_confusion_cv = confusion_table,
+       lasso_cv = data.frame(lambda = lambda, deviance = cvm, standard.error = cvsd)),
+       graph = graphs, new_data = new_data)
+}
+
+
 cdp_analysis = function(){
+  if(exists('GROUP') && length(unique(GROUP)) > 2) return(cdp_analysis_multinomial())
   method = V1
   use_1se = V2 == '1-SE rule'
   nfolds = V3
@@ -212,7 +544,9 @@ cdp_analysis = function(){
   }
 
   set.seed(1234567)
-  foldid = sample(rep(1:nfolds, length.out = n))
+  foldid = if(exists('GROUP')) cdp_stratified_folds(GROUP, nfolds) else
+    sample(rep(1:nfolds, length.out = n))
+  nfolds = max(foldid)
 
   CLR = coda.base::coordinates(X, 'clr')
   colnames(CLR) = parts
@@ -267,6 +601,7 @@ cdp_analysis = function(){
     method_text,
     response_text,
     sprintf("Observations: %d, parts: %d, cross-validation folds: %d", n, D, nfolds),
+    if(nfolds < V3) sprintf("CV folds reduced from %d to %d for stratification.", V3, nfolds),
     "",
     sprintf("lambda with minimum CV error: %.6g (%s %.6g)", lambda[i_min], error_name, cvm[i_min]),
     sprintf("lambda with the 1-SE rule:    %.6g (%s %.6g)", lambda[i_1se], error_name, cvm[i_1se]),

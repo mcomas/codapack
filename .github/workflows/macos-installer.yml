@@ -12,6 +12,7 @@ on:
     paths:
       - '.github/workflows/macos-installer.yml'
       - 'tools/macos/**'
+      - 'tools/tests/test_lasso_multinomial.R'
       - 'build_app.sh'
       - 'build_dmg.sh'
       - 'build-codapack-macos'

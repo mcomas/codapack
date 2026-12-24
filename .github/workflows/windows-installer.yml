@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/windows-installer.yml'
       - 'tools/windows/**'
+      - 'tools/tests/test_lasso_multinomial.R'
       - 'codapack_launch4j.xml'
       - 'codapack_installer.iss'
       - 'pom.xml'

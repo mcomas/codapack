@@ -32,6 +32,8 @@ $env:CDP_RESOURCES = $installed
 $env:CDP_R_SCRIPTS = "$installed/Rscripts"
 New-Item -ItemType Directory -Force $env:CDP_WORKING_DIR | Out-Null
 $env:PATH = "$installed/jdk/bin;$installed/R/bin/x64;$installed/R/bin;$installed/Rlibraries/rJava/jri/x64;$installed/Rlibraries/rJava/jri;$env:PATH"
+& "$installed/R/bin/Rscript.exe" --vanilla tools/tests/test_lasso_multinomial.R "$installed/Rscripts" 2>&1 | Tee-Object "$evidence/lasso-multinomial.log"
+if ($LASTEXITCODE -ne 0) { throw 'Installed multinomial penalized regression tests failed.' }
 $native = "$installed/Rlibraries/rJava/jri/x64;$installed/Rlibraries/rJava/jri"
 $java = "$installed/jdk/bin/java.exe"
 & $java --enable-native-access=ALL-UNNAMED '-Dprism.order=sw' "-Djava.library.path=$native" -cp "$project/target/test-classes;$installed/target/CoDaPack-$version-jar-with-dependencies.jar" coda.gui.PackageDatasetsGuiSmoke $installed $evidence 2>&1 | Tee-Object "$evidence/r-integration.log"
