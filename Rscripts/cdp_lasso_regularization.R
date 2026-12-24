@@ -4,7 +4,7 @@
 #   X      composition (n x D, positive parts)
 #   Y      one real response (menu "X composition, Y real"), or
 #   GROUP  a categorical response with two categories (menu "X composition, Y category")
-#   V1     method: "L1-clr", "CoDa L1" or "L1-plr"
+#   V1     method: "L1-clr", "L1-coda" or "L1-plr"
 #   V2     lambda: "1-SE rule" or "Minimum CV error"
 #   V3     number of cross-validation folds
 #   V4     add fitted values
@@ -15,13 +15,13 @@
 # Martin-Fernandez, 2024, Mathematics 12(9):1388). With beta* = log(beta):
 #   L1-clr   sum_j |beta*_j - mean(beta*)| = sum_j |b_j|
 #            (zero-sum log-contrast lasso, Lin et al., 2014)
-#   CoDa L1  sum_j |beta*_j - median(beta*)|
+#   L1-coda  sum_j |beta*_j - median(beta*)|
 #   L1-plr   1/(D-1) sum_{i<j} |beta*_i - beta*_j|
 #            (Saperas-Riera, Mateu-Figueras and Martin-Fernandez, 2023)
 # The loss is the mean squared error / 2 (gaussian) or the mean negative
 # log-likelihood (binomial), as in glmnet, so lambda is on the glmnet scale.
 #
-# CoDa L1 is solved with glmnet on clr(x): clr rows sum to zero, so adding a
+# L1-coda is solved with glmnet on clr(x): clr rows sum to zero, so adding a
 # constant m to all coefficients does not change the fit, and the lasso
 # penalty sum_j |beta*_j - m| is minimised at m = median(beta*).
 # L1-clr and L1-plr are solved exactly with an accelerated proximal gradient
@@ -217,8 +217,8 @@ cdp_analysis = function(){
   CLR = coda.base::coordinates(X, 'clr')
   colnames(CLR) = parts
 
-  if(method == 'CoDa L1'){
-    method_text = "Method: CoDa L1, penalty on the deviations of the log-coefficients from their median"
+  if(method == 'L1-coda'){
+    method_text = "Method: L1-coda, penalty on the deviations of the log-coefficients from their median"
     cvfit = glmnet::cv.glmnet(CLR, y, family = family, foldid = foldid, standardize = FALSE,
                               type.measure = if(family == 'gaussian') 'mse' else 'deviance')
     lambda = cvfit$lambda
@@ -282,7 +282,7 @@ cdp_analysis = function(){
       sprintf("Selected parts (non-zero coefficient): %s",
               if(length(selected) > 0) paste(selected, collapse = ', ') else "none"))
   }
-  if(method == 'CoDa L1'){
+  if(method == 'L1-coda'){
     gamma = GAMMA[, i_sel]
     at_median = parts[abs(gamma) <= 1e-10]
     off_median = parts[abs(gamma) > 1e-10]
@@ -314,7 +314,7 @@ cdp_analysis = function(){
           main = sprintf('Coefficient path (%s)', method))
   abline(h = 0, col = 'grey')
   median_col = adjustcolor('black', alpha.f = 0.3)
-  if(method == 'CoDa L1'){
+  if(method == 'L1-coda'){
     # For each lambda, the clr value of the parts tied at the median: glmnet
     # coefficients are beta* - median, so the median is where they are zero.
     # With D even any value between the two central coefficients is a median;
@@ -327,7 +327,7 @@ cdp_analysis = function(){
   legend_text = if(D <= 12) parts else character(0)
   legend_col = if(D <= 12) seq_len(D) else character(0)
   legend_lwd = rep(1, length(legend_text))
-  if(method == 'CoDa L1'){
+  if(method == 'L1-coda'){
     legend_text = c(legend_text, 'median')
     legend_col = c(legend_col, median_col)
     legend_lwd = c(legend_lwd, 7)

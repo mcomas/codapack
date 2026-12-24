@@ -215,7 +215,7 @@ CoDaPack Menu:
                     controls:
                         - select:
                             name: "Method"
-                            values: ["L1-clr", "CoDa L1", "L1-plr"]
+                            values: ["L1-clr", "L1-coda", "L1-plr"]
                         - select:
                             name: "Lambda"
                             values: ["1-SE rule", "Minimum CV error"]
@@ -234,7 +234,7 @@ CoDaPack Menu:
                     controls:
                         - select:
                             name: "Method"
-                            values: ["L1-clr", "CoDa L1", "L1-plr"]
+                            values: ["L1-clr", "L1-coda", "L1-plr"]
                         - select:
                             name: "Lambda"
                             values: ["1-SE rule", "Minimum CV error"]
