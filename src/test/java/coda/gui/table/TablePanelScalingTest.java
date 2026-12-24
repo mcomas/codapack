@@ -50,7 +50,10 @@ class TablePanelScalingTest {
                         "Data text must be at least as large as the interface font");
                 if (size == 12f && headerSize == 12f) {
                     assertEquals(14f, table.getFont().getSize2D());
-                    assertEquals(22, table.getRowHeight());
+                    // Font metrics vary by platform; Windows can need taller
+                    // rows even at the normal interface font size.
+                    assertTrue(table.getRowHeight() >= 22,
+                            "Normal rows must keep at least the original minimum height");
                     assertEquals(75, table.getColumnModel().getColumn(0).getPreferredWidth());
                 }
 
