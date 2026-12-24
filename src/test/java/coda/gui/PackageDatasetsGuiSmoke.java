@@ -164,10 +164,10 @@ public final class PackageDatasetsGuiSmoke {
                             }
                             if (state[0] == 1) {
                                 for (int row = 0; row < table.getRowCount(); row++)
-                                    if ("Water (+ mdl)".equals(table.getValueAt(row,0))) {
+                                    if ("Water".equals(table.getValueAt(row,0))) {
                                         table.setRowSelectionInterval(row,row); state[0] = 2; return;
                                     }
-                                throw new AssertionError("Water bundle is absent from the selector");
+                                throw new AssertionError("Water dataset is absent from the selector");
                             }
                             if (state[0] == 2) {
                                 var image = new java.awt.image.BufferedImage(dialog.getWidth(),dialog.getHeight(),java.awt.image.BufferedImage.TYPE_INT_RGB);

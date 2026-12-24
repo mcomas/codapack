@@ -24,7 +24,7 @@ The installer has no Windows Authenticode signature; Windows may show a publishe
 warning. Internet updates use their separate existing release signature.
 
 The automatic tests install into a path containing spaces, load R through JRI,
-check the package dataset catalog and Water detection limits, exercise the import
+check the package dataset catalog, exercise the import
 dialog, and start the installed executable with its real bootstrap. Logs and a
 GUI screenshot are included in the artifact. Before distribution, also open an
 existing workspace and check a ternary plot, its variable selection and Reset.

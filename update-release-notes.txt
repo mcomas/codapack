@@ -2,7 +2,7 @@ CoDaPack 2.04.1 (2027)
 
 - User extensions in a separate folder, configured from Configuration.
 - Additive menus with an automatic [user] suffix, validation and live reload.
-- Import datasets from coda.base and zCompositions, including Water with mdl.
+- Import datasets from coda.base and zCompositions.
 - Signed internet updates with an external updater, workspace recovery and rollback.
 
 The automatic updater requires a packaged installation of this release or newer.

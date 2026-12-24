@@ -65,9 +65,9 @@ public final class ImportPackageDataMenu extends CoDaPackDialog {
             Dataset selected = selected();
             tableName.setText(selected == null ? "" : selected.name());
             details.setText(selected != null && selected.hasDetectionLimits()
-                ? "Water includes its detection limits from mdl; zeros retain their individual limits."
+                ? "Detection limits are imported automatically."
                 : selected != null && selected.packageName().equals("zCompositions") && selected.name().equals("mdl")
-                ? "This is the limit matrix. Choose Water to import measurements together with their limits."
+                ? "Detection limit matrix."
                 : "Observation labels, where present, are retained in a .row_names column.");
             importButton.setEnabled(!busy && selected != null);
         });
@@ -141,7 +141,7 @@ public final class ImportPackageDataMenu extends CoDaPackDialog {
         public Object getValueAt(int row, int column) {
             Dataset data = rows.get(row);
             return switch (column) {
-                case 0 -> data.name() + (data.hasDetectionLimits() ? " (+ mdl)" : "");
+                case 0 -> data.name();
                 case 1 -> data.title(); case 2 -> data.rows(); default -> data.columns();
             };
         }

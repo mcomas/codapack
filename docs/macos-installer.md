@@ -45,8 +45,8 @@ Preferences and Internet updates live in user storage outside the app bundle.
 
 The workflow runs the Java suite, creates a DMG, mounts that new DMG and installs
 its application into `/Applications/CoDaPack.app`. It verifies all required R
-namespaces, executes compiled glmnet code, imports the package datasets with
-Water detection limits, exercises the import dialog, and starts the actual
+namespaces, executes compiled glmnet code, imports package datasets,
+exercises the import dialog, and starts the actual
 bundle executable and Finder/LaunchServices entry through the stable bootstrap. The artifact includes a GUI
 screenshot and logs. Before distribution, also check plots,
 workspace handling and the signed/notarized download on a separate Mac.
