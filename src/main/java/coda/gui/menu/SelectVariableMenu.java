@@ -24,6 +24,8 @@
 
 package coda.gui.menu;
 
+import coda.gui.utils.WindowPlacement;
+
 import coda.gui.utils.BoxDataSelector;
 import coda.DataFrame;
 import java.awt.BorderLayout;
@@ -74,6 +76,10 @@ public class SelectVariableMenu extends JDialog{
             JOptionPane.showMessageDialog(this, "No data available");
             this.dispose();
         }else{
+            if (v) {
+                WindowPlacement.fitToContents(this, getOwner());
+                WindowPlacement.centerOn(this, getOwner());
+            }
             super.setVisible(v);
         }
     }

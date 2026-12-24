@@ -5,6 +5,8 @@
  */
 package coda.gui.menu;
 
+import coda.gui.utils.WindowPlacement;
+
 import coda.DataFrame;
 import coda.gui.CoDaPackMain;
 import coda.gui.CoDaPackConf;
@@ -128,7 +130,9 @@ public class ChangeGroupNameMenu extends AbstractMenuDialog{
            });
            
            setVisible(false);
-           dialog.setVisible(true);
+           WindowPlacement.fitToContents(dialog, mainApplication);
+            WindowPlacement.centerOn(dialog, mainApplication);
+            dialog.setVisible(true);
        }
        else{
            JOptionPane.showMessageDialog(null, "Please select one variable");

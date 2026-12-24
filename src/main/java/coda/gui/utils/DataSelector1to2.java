@@ -233,11 +233,14 @@ public final class DataSelector1to2 extends DataSelector {
       
         setBorder(BorderFactory.createTitledBorder("Select variables"));
     
+        double textScale = Math.max(1.0, vars_available.getFont().getSize2D() / 12.0);
+        Dimension listSize = new Dimension((int)Math.round(250 * textScale),
+                (int)Math.round(350 * textScale));
+
         JPanel p_vars_available = new JPanel(new BorderLayout());
         p_vars_available.setBorder(BorderFactory.createTitledBorder("Available"));
         p_vars_available.setAlignmentX(Component.LEFT_ALIGNMENT);
-        p_vars_available.setPreferredSize(new Dimension(250, 500));
-        p_vars_available.setMaximumSize(new Dimension(400, 500));
+        p_vars_available.setPreferredSize(listSize);
 
         JPanel p_varsG_controls = new JPanel();
         p_varsG_controls.setLayout(new BoxLayout(p_varsG_controls, BoxLayout.PAGE_AXIS));
@@ -251,8 +254,7 @@ public final class DataSelector1to2 extends DataSelector {
         JPanel p_vars_selected = new JPanel();
         p_vars_selected.setBorder(BorderFactory.createTitledBorder("Selected"));
         p_vars_selected.setLayout(new BoxLayout(p_vars_selected, BoxLayout.PAGE_AXIS));
-        p_vars_selected.setPreferredSize(new Dimension(250, 500));
-        p_vars_selected.setMaximumSize(new Dimension(400, 500));
+        p_vars_selected.setPreferredSize(listSize);
 
         add(p_vars_available);
         add(p_varsG_controls);
@@ -285,8 +287,8 @@ public final class DataSelector1to2 extends DataSelector {
             p_vars_selected.add(groupPanel, BorderLayout.SOUTH);
         }
 
-        p_varsA_controls.add(Box.createRigidArea(new Dimension(75, 40)));
-        p_varsB_controls.add(Box.createRigidArea(new Dimension(75, 40)));
+        p_varsA_controls.add(Box.createVerticalGlue());
+        p_varsB_controls.add(Box.createVerticalGlue());
 
         JButton insertButtonA = new JButton(">");
         insertButtonA.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -304,11 +306,13 @@ public final class DataSelector1to2 extends DataSelector {
         removeButtonB.setAlignmentX(Component.CENTER_ALIGNMENT);
         p_varsB_controls.add(removeButtonB);
 
-        p_varsB_controls.add(Box.createRigidArea(new Dimension(100, 40)));
+        p_varsB_controls.add(Box.createVerticalStrut(12));
 
         JButton resetButton = new JButton("Reset");
         resetButton.setAlignmentX(Component.CENTER_ALIGNMENT);
         p_varsB_controls.add(resetButton);
+        p_varsA_controls.add(Box.createVerticalGlue());
+        p_varsB_controls.add(Box.createVerticalGlue());
 
         /*
         EVENTS

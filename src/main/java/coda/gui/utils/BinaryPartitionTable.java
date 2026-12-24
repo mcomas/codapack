@@ -130,6 +130,7 @@ public class BinaryPartitionTable extends JTable implements MouseListener{
         JTable table = (JTable) e.getSource();
         int row = table.rowAtPoint(e.getPoint());
         int actualCol = actualStep -1;
+        if (row < 0 || actualCol >= getColumnCount()) return;
 
         if(active_vars[order[row]]){
             String val = (String) getModel().getValueAt(row, actualCol);
@@ -190,6 +191,7 @@ public class BinaryPartitionTable extends JTable implements MouseListener{
                 }
             }
             this.setHorizontalAlignment(CENTER);
+            setFont(table.getFont());
 
             setForeground(foreground);
             setBackground(background);

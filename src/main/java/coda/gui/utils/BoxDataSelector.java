@@ -114,7 +114,9 @@ public final class BoxDataSelector extends javax.swing.JPanel {
         jList1 = new javax.swing.JList();
 
         setBorder(javax.swing.BorderFactory.createTitledBorder("Select"));
-        setPreferredSize(new java.awt.Dimension(170, 350));
+        double textScale = Math.max(1.0, jList1.getFont().getSize2D() / 12.0);
+        setPreferredSize(new java.awt.Dimension((int)Math.round(170 * textScale),
+                (int)Math.round(350 * textScale)));
 
         jScrollPane1.setPreferredSize(new java.awt.Dimension(100, 132));
 

@@ -25,6 +25,7 @@
 package coda.plot.window;
 
 import coda.plot.CoDaDisplayConfiguration;
+import coda.gui.utils.WindowPlacement;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -74,7 +75,7 @@ public class PlotConfigurationMenu extends JDialog{
         this.window = window;
         this.config = config;
         
-        setResizable(false);
+        setResizable(true);
         getContentPane().setLayout(new BorderLayout());
         setSize(360,230);
         JTabbedPane tabbedPane = new JTabbedPane();
@@ -84,7 +85,7 @@ public class PlotConfigurationMenu extends JDialog{
         tabbedPane.addTab("Colors", colorPanel);        
 
         JPanel sizePanel = new JPanel();
-        colorPanel.setLayout(new BoxLayout(colorPanel, BoxLayout.PAGE_AXIS));
+        sizePanel.setLayout(new BoxLayout(sizePanel, BoxLayout.PAGE_AXIS));
         tabbedPane.addTab("Sizes", sizePanel);  
         
         Set<String> colorItems = config.color.keySet();
@@ -110,8 +111,6 @@ public class PlotConfigurationMenu extends JDialog{
          * Color panel
          */
         JPanel selectColorProperty = new JPanel();
-        selectColorProperty.setSize(new Dimension(350,50));
-        selectColorProperty.setPreferredSize(new Dimension(350,50));
         comboColorItems = new JComboBox(itemColorName);
         comboColorItems.addActionListener(new ActionListener(){
             public void actionPerformed(ActionEvent e) {
@@ -124,8 +123,6 @@ public class PlotConfigurationMenu extends JDialog{
         colorPanel.add(selectColorProperty);
 
         JPanel colorPropertyPanel = new JPanel();
-        colorPropertyPanel.setSize(new Dimension(350,150));
-        colorPropertyPanel.setPreferredSize(new Dimension(350,150));
         selectedColor = new ColorPanel();
         selectedColor.setBorder(BorderFactory.createBevelBorder(BevelBorder.RAISED));
         selectedColor.addMouseListener(selectedColor);
@@ -140,8 +137,6 @@ public class PlotConfigurationMenu extends JDialog{
          * Size Panel
          */
         JPanel selectSizeProperty = new JPanel();
-        selectSizeProperty.setSize(new Dimension(350,50));
-        selectSizeProperty.setPreferredSize(new Dimension(350,50));
         comboSizeItems = new JComboBox(itemSizeName);
         comboSizeItems.addActionListener(new ActionListener(){
             public void actionPerformed(ActionEvent e) {
@@ -155,8 +150,6 @@ public class PlotConfigurationMenu extends JDialog{
 
         JPanel sizePropertyPanel = new JPanel();
         JButton setSize = new JButton("set");
-        sizePropertyPanel.setSize(new Dimension(350,150));
-        sizePropertyPanel.setPreferredSize(new Dimension(350,150));
         selectedSize = new JTextField(10);
         actualSizeItem = 0;
         selectedSize.setText(Float.toString(size[actualSizeItem]));
@@ -224,6 +217,8 @@ public class PlotConfigurationMenu extends JDialog{
         south.add(gDefault);
 
         getContentPane().add(south, BorderLayout.SOUTH);
+        WindowPlacement.fitToContents(this, window);
+        WindowPlacement.centerOn(this, window);
 
     }
     private class ColorPanel extends JPanel implements MouseListener{

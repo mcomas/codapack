@@ -54,7 +54,7 @@ public abstract class AbstractMenuDialog extends JDialog{
     DataSelector ds;
     DataFrame df;
     
-    public JPanel optionsPanel = new JPanel();;
+    public JPanel optionsPanel = AnalysisDialogLayout.optionsPanel();
     JPanel southPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
     CoDaPackMain mainApplication;
     //ImportRDA imp_df;
@@ -153,13 +153,7 @@ public abstract class AbstractMenuDialog extends JDialog{
         getContentPane().setLayout(new BorderLayout());
         setSize(WIDTH,HEIGHT);
 
-        if (ds!=null) getContentPane().add(ds, BorderLayout.CENTER);
-
-        optionsPanel.setBorder(javax.swing.BorderFactory.createTitledBorder("Options"));
-        optionsPanel.setPreferredSize(new Dimension(300,200));
-        //optionsPanel.setLayout(new BoxLayout(optionsPanel, BoxLayout.Y_AXIS));
-        //eastPanel.add(optionsPanel);
-        getContentPane().add(optionsPanel, BorderLayout.EAST);
+        getContentPane().add(AnalysisDialogLayout.body(ds, optionsPanel), BorderLayout.CENTER);
 
         JButton acceptButton = new JButton("Accept");
         southPanel.add(acceptButton);
@@ -221,7 +215,10 @@ public abstract class AbstractMenuDialog extends JDialog{
         }else{
             // Dialogs are reused: centre them over the main window every time
             // they are shown, in case it was moved to another screen.
-            if(v) reLocate();
+            if(v) {
+                AnalysisDialogLayout.fit(this, mainApplication, optionsPanel);
+                reLocate();
+            }
             super.setVisible(v);
         }
     }

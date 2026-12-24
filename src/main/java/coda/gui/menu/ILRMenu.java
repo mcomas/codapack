@@ -30,10 +30,10 @@ import javax.swing.JButton;
 public class ILRMenu extends JDialog{
     protected int [][] partitionILR = null;
     protected double [][] basisILR = null;
-    JTextArea areaPart = new JTextArea(5,5);
+    JTextArea areaPart = new JTextArea(8,18);
     JRadioButton part;
     JRadioButton base;
-    JPanel panel = new JPanel();
+    JPanel panel = AnalysisDialogLayout.optionsPanel();
     JPanel southPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
     int WIDTH = 400;
     int HEIGHT = 300;
@@ -45,7 +45,6 @@ public class ILRMenu extends JDialog{
         
         panel.add(new JLabel("Defined partition:"));
         JScrollPane jScrollPane1 = new JScrollPane();
-        jScrollPane1.setPreferredSize(new Dimension(185,150));
         
         jScrollPane1.setViewportView(areaPart);
         panel.add(jScrollPane1);
@@ -103,14 +102,13 @@ public class ILRMenu extends JDialog{
         Dimension dim = Toolkit.getDefaultToolkit().getScreenSize();
         setLocation(dim.width/2-WIDTH/2, dim.height/2-HEIGHT/2);
         
-        setResizable(false);
+        setResizable(true);
         getContentPane().setLayout(new BorderLayout());
         setSize(WIDTH,HEIGHT);
         
         panel.setBorder(javax.swing.BorderFactory.createTitledBorder("OLR Configuration"));
-        panel.setPreferredSize(new Dimension(300,200));
         
-        getContentPane().add(panel);
+        getContentPane().add(AnalysisDialogLayout.body(null, panel), BorderLayout.CENTER);
         
         JButton acceptButton = new JButton("Accept");
         southPanel.add(acceptButton);
@@ -138,6 +136,12 @@ public class ILRMenu extends JDialog{
         getContentPane().add(southPanel, BorderLayout.SOUTH);
     }
     
+    @Override
+    public void setVisible(boolean visible) {
+        if (visible) AnalysisDialogLayout.fit(this, getOwner(), panel);
+        super.setVisible(visible);
+    }
+
     public void acceptButtonActionPerformed(){
         this.dispose();
     }

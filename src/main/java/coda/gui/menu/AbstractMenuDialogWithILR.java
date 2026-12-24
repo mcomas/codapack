@@ -40,14 +40,13 @@ import javax.swing.JTextArea;
 public abstract class AbstractMenuDialogWithILR extends AbstractMenuDialog{
     protected int [][] partitionILR = null;
     protected double [][] basisILR = null;
-    JTextArea areaPart = new JTextArea(5, 5);
+    JTextArea areaPart = new JTextArea(8, 18);
     JRadioButton part;
     JRadioButton base;
     public AbstractMenuDialogWithILR(CoDaPackMain main, String text, DataSelector1to1 dataSelector){
         super(main,text, dataSelector);
         optionsPanel.add(new JLabel("Defined partition:"));
         JScrollPane jScrollPane1 = new JScrollPane();
-        jScrollPane1.setPreferredSize(new java.awt.Dimension(185, 150));
 
         jScrollPane1.setViewportView(areaPart);
         optionsPanel.add(jScrollPane1);

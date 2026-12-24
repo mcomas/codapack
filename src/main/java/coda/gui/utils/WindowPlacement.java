@@ -132,6 +132,16 @@ public final class WindowPlacement {
         w.setLocation(centeredLocation(w.getWidth(), w.getHeight(), pb, screen));
     }
 
+    /** Fits native control sizes without making the window larger than its screen. */
+    public static void fitToContents(Window window, Window owner) {
+        Dimension current = window.getSize();
+        window.pack();
+        Rectangle bounds = owner == null ? window.getBounds() : owner.getBounds();
+        Rectangle screen = usableBounds(screenOf(bounds));
+        window.setSize(Math.min(screen.width, Math.max(current.width, window.getWidth())),
+                Math.min(screen.height, Math.max(current.height, window.getHeight())));
+    }
+
     /**
      * Whether the centre of the window lies inside the parent window.
      */

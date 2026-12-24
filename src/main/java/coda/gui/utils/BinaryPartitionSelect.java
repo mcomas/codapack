@@ -91,29 +91,10 @@ public class BinaryPartitionSelect extends JDialog{
         //int height = partitionTable.getRowHeight();
         //int width = partitionTable.getWidth();
 
-        int heightRow = 20;
-        int widthCol = 40;
-
-        setSize( widthCol *(nvariables-1)+158+5,heightRow*nvariables+100);
         getContentPane().setLayout(new BorderLayout());
-
-        
-
         partitionTable = new BinaryPartitionTable(rowsTable, order, activeVars, nvariables);
-        rowsTable = new BinaryPartitionRowHeaders(partitionTable, order, variables, heightRow);        
-
-        partitionTable.setRowHeight(heightRow);
-        for(int vColIndex=0;vColIndex<nvariables-1;vColIndex++){
-            partitionTable.getColumnModel().
-                    getColumn(vColIndex).setPreferredWidth(widthCol);
-        }
-        partitionTable.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
-        partitionTable.setEnabled(false);
-
-        JScrollPane scrollPane = new JScrollPane(partitionTable);
-        scrollPane.setRowHeaderView(rowsTable);
-        scrollPane.setCorner(
-                JScrollPane.UPPER_LEFT_CORNER, rowsTable.getTableHeader());
+        JScrollPane scrollPane = PartitionTableLayout.scrollPane(partitionTable, order, variables);
+        rowsTable = (BinaryPartitionRowHeaders)scrollPane.getRowHeader().getView();
         getContentPane().add(scrollPane, BorderLayout.CENTER);
 
         // Defining control buttons in South Area
@@ -129,6 +110,7 @@ public class BinaryPartitionSelect extends JDialog{
             }
         });
         next = new JButton("Next");
+        next.setPreferredSize(new JButton("Accept").getPreferredSize());
         next.addActionListener(new java.awt.event.ActionListener() {
             
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -143,6 +125,8 @@ public class BinaryPartitionSelect extends JDialog{
 
         south.add(panel1);
         getContentPane().add(south, BorderLayout.SOUTH);
+        WindowPlacement.fitToContents(this, dialogRoot);
+        WindowPlacement.centerOn(this, dialogRoot);
     }
     
     public BinaryPartitionSelect(ILRMenu dialogRoot, String vars[]){
@@ -166,29 +150,10 @@ public class BinaryPartitionSelect extends JDialog{
         //int height = partitionTable.getRowHeight();
         //int width = partitionTable.getWidth();
 
-        int heightRow = 20;
-        int widthCol = 40;
-
-        setSize( widthCol *(nvariables-1)+158+5,heightRow*nvariables+100);
         getContentPane().setLayout(new BorderLayout());
-
-        
-
         partitionTable = new BinaryPartitionTable(rowsTable, order, activeVars, nvariables);
-        rowsTable = new BinaryPartitionRowHeaders(partitionTable, order, variables, heightRow);        
-
-        partitionTable.setRowHeight(heightRow);
-        for(int vColIndex=0;vColIndex<nvariables-1;vColIndex++){
-            partitionTable.getColumnModel().
-                    getColumn(vColIndex).setPreferredWidth(widthCol);
-        }
-        partitionTable.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
-        partitionTable.setEnabled(false);
-
-        JScrollPane scrollPane = new JScrollPane(partitionTable);
-        scrollPane.setRowHeaderView(rowsTable);
-        scrollPane.setCorner(
-                JScrollPane.UPPER_LEFT_CORNER, rowsTable.getTableHeader());
+        JScrollPane scrollPane = PartitionTableLayout.scrollPane(partitionTable, order, variables);
+        rowsTable = (BinaryPartitionRowHeaders)scrollPane.getRowHeader().getView();
         getContentPane().add(scrollPane, BorderLayout.CENTER);
 
         // Defining control buttons in South Area
@@ -204,6 +169,7 @@ public class BinaryPartitionSelect extends JDialog{
             }
         });
         next = new JButton("Next");
+        next.setPreferredSize(new JButton("Accept").getPreferredSize());
         next.addActionListener(new java.awt.event.ActionListener() {
             
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -218,6 +184,8 @@ public class BinaryPartitionSelect extends JDialog{
 
         south.add(panel1);
         getContentPane().add(south, BorderLayout.SOUTH);
+        WindowPlacement.fitToContents(this, dialogRoot);
+        WindowPlacement.centerOn(this, dialogRoot);
     }
     
     public BinaryPartitionSelect(AbstractMenuGeneral dialogRoot, String vars[]){
@@ -241,29 +209,10 @@ public class BinaryPartitionSelect extends JDialog{
         //int height = partitionTable.getRowHeight();
         //int width = partitionTable.getWidth();
 
-        int heightRow = 20;
-        int widthCol = 40;
-
-        setSize( widthCol *(nvariables-1)+158+5,heightRow*nvariables+100);
         getContentPane().setLayout(new BorderLayout());
-
-        
-
         partitionTable = new BinaryPartitionTable(rowsTable, order, activeVars, nvariables);
-        rowsTable = new BinaryPartitionRowHeaders(partitionTable, order, variables, heightRow);        
-
-        partitionTable.setRowHeight(heightRow);
-        for(int vColIndex=0;vColIndex<nvariables-1;vColIndex++){
-            partitionTable.getColumnModel().
-                    getColumn(vColIndex).setPreferredWidth(widthCol);
-        }
-        partitionTable.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
-        partitionTable.setEnabled(false);
-
-        JScrollPane scrollPane = new JScrollPane(partitionTable);
-        scrollPane.setRowHeaderView(rowsTable);
-        scrollPane.setCorner(
-                JScrollPane.UPPER_LEFT_CORNER, rowsTable.getTableHeader());
+        JScrollPane scrollPane = PartitionTableLayout.scrollPane(partitionTable, order, variables);
+        rowsTable = (BinaryPartitionRowHeaders)scrollPane.getRowHeader().getView();
         getContentPane().add(scrollPane, BorderLayout.CENTER);
 
         // Defining control buttons in South Area
@@ -279,6 +228,7 @@ public class BinaryPartitionSelect extends JDialog{
             }
         });
         next = new JButton("Next");
+        next.setPreferredSize(new JButton("Accept").getPreferredSize());
         next.addActionListener(new java.awt.event.ActionListener() {
             
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -293,6 +243,8 @@ public class BinaryPartitionSelect extends JDialog{
 
         south.add(panel1);
         getContentPane().add(south, BorderLayout.SOUTH);
+        WindowPlacement.fitToContents(this, dialogRoot);
+        WindowPlacement.centerOn(this, dialogRoot);
     }
 
     void previousButtonActionPerformed(ActionEvent evt){

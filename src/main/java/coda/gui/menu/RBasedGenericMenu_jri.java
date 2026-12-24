@@ -15,6 +15,8 @@ import coda.service.RMatrixTransferService;
 import coda.util.AppLogger;
 import coda.gui.utils.BinaryPartitionRowHeaders;
 import coda.gui.utils.BinaryPartitionSelect;
+import coda.gui.utils.PartitionTableLayout;
+import coda.gui.utils.WindowPlacement;
 import coda.gui.utils.BinaryPartitionTable;
 import coda.gui.utils.BoxDataSelector;
 import coda.gui.utils.DataSelector;
@@ -633,7 +635,7 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
                     break;
             }
         }
-        optionsPanel.add(new Box.Filler(new Dimension(0, 0), new Dimension(850, 500), new Dimension(1200, 1000)));
+        optionsPanel.add(Box.createVerticalGlue());
         /*
         JPanel B1Panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 0));
         B1Panel.setMaximumSize(new Dimension(1000, 32));
@@ -1069,6 +1071,8 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
             }
             
         });
+        WindowPlacement.fitToContents(jd, this);
+        WindowPlacement.centerOn(jd, this);
         jd.setVisible(true);
     }
     private class CDP_Data extends CDP_Line implements RConversion{
@@ -1109,11 +1113,9 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
             PBasis.setLayout(new BoxLayout(PBasis, BoxLayout.PAGE_AXIS));
             // Plab.add(new JLabel(vname));
 
-            basis = new JTextArea(20, 20);
+            basis = new JTextArea(6, 20);
 
             JScrollPane sp = new JScrollPane();
-            sp.setSize(new java.awt.Dimension(185,40));
-            sp.setMaximumSize(new Dimension(MAX_SIZE, 40));
             sp.setViewportBorder(BorderFactory.createLineBorder(Color.black));
             sp.setViewportView(basis);
             
@@ -1179,7 +1181,7 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
             p3.add(b2);
 
             PBasis.add(p3);
-            PBasis.add(new Box.Filler(new Dimension(0, 0), new Dimension(MAX_SIZE, 120), new Dimension(MAX_SIZE, 120)));
+            PBasis.add(Box.createVerticalGlue());
             
             add(PBasis);
             
@@ -1246,29 +1248,10 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
                 //int height = partitionTable.getRowHeight();
                 //int width = partitionTable.getWidth();
         
-                int heightRow = 20;
-                int widthCol = 40;
-        
-                setSize( widthCol *(nvariables-1)+158+5,heightRow*nvariables+100);
                 getContentPane().setLayout(new BorderLayout());
-        
-                
-        
                 partitionTable = new BinaryPartitionTable(rowsTable, order, activeVars, nvariables);
-                rowsTable = new BinaryPartitionRowHeaders(partitionTable, order, variables, heightRow);        
-        
-                partitionTable.setRowHeight(heightRow);
-                for(int vColIndex=0;vColIndex<nvariables-1;vColIndex++){
-                    partitionTable.getColumnModel().
-                            getColumn(vColIndex).setPreferredWidth(widthCol);
-                }
-                partitionTable.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
-                partitionTable.setEnabled(false);
-        
-                JScrollPane scrollPane = new JScrollPane(partitionTable);
-                scrollPane.setRowHeaderView(rowsTable);
-                scrollPane.setCorner(
-                        JScrollPane.UPPER_LEFT_CORNER, rowsTable.getTableHeader());
+                JScrollPane scrollPane = PartitionTableLayout.scrollPane(partitionTable, order, variables);
+                rowsTable = (BinaryPartitionRowHeaders)scrollPane.getRowHeader().getView();
                 getContentPane().add(scrollPane, BorderLayout.CENTER);
         
                 // Defining control buttons in South Area
@@ -1284,6 +1267,7 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
                     }
                 });
                 next = new JButton("Next");
+                next.setPreferredSize(new JButton("Accept").getPreferredSize());
                 next.addActionListener(new java.awt.event.ActionListener() {
                     
                     public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -1298,6 +1282,8 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
         
                 south.add(panel1);
                 getContentPane().add(south, BorderLayout.SOUTH);
+                WindowPlacement.fitToContents(this, dialogRoot);
+                WindowPlacement.centerOn(this, dialogRoot);
             }
         
             void previousButtonActionPerformed(ActionEvent evt){

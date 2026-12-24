@@ -195,22 +195,25 @@ public final class DataSelector1to1 extends DataSelector {
         //GridBagConstraints c = new GridBagConstraints(0,0,1,1,0.5,1,GridBagConstraints.CENTER,GridBagConstraints.BOTH, new Insets(0,0,0,0), 40, 0);
         dsBorder = BorderFactory.createTitledBorder("Select variables");        
         setBorder(dsBorder);
+
+        double textScale = Math.max(1.0, vars_available.getFont().getSize2D() / 12.0);
+        Dimension listSize = new Dimension((int)Math.round(200 * textScale),
+                (int)Math.round(350 * textScale));
     
         JPanel p_vars_available = new JPanel(new BorderLayout());
         p_vars_available.setBorder(BorderFactory.createTitledBorder("Available"));
         p_vars_available.setAlignmentX(Component.LEFT_ALIGNMENT);
-        p_vars_available.setPreferredSize(new Dimension(200, 500));
-        p_vars_available.setMaximumSize(new Dimension(200, 500));
+        p_vars_available.setPreferredSize(listSize);
 
         JPanel p_vars_controls = new JPanel();
         p_vars_controls.setLayout(new BoxLayout(p_vars_controls, BoxLayout.Y_AXIS));
+        p_vars_controls.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 8));
 
         JPanel p_vars_selected = new JPanel(new BorderLayout());
         
         p_vars_selected.setBorder(selectTitle);
         p_vars_selected.setAlignmentX(Component.RIGHT_ALIGNMENT);
-        p_vars_selected.setPreferredSize(new Dimension(200, 500));
-        p_vars_selected.setMaximumSize(new Dimension(200, 500));
+        p_vars_selected.setPreferredSize(listSize);
 
         add(p_vars_available);
         add(p_vars_controls);
@@ -242,21 +245,23 @@ public final class DataSelector1to1 extends DataSelector {
             p_vars_selected.add(groupPanel, BorderLayout.SOUTH);
         }
 
-        p_vars_controls.add(Box.createRigidArea(new Dimension(75, 100)));
+        p_vars_controls.add(Box.createVerticalGlue());
 
         JButton insertButton = new JButton(">");
         insertButton.setAlignmentX(Component.CENTER_ALIGNMENT);
         p_vars_controls.add(insertButton);
+        p_vars_controls.add(Box.createVerticalStrut(6));
 
         JButton removeButton = new JButton("<");
         removeButton.setAlignmentX(Component.CENTER_ALIGNMENT);
         p_vars_controls.add(removeButton);
 
-        p_vars_controls.add(Box.createRigidArea(new Dimension(100, 100)));
+        p_vars_controls.add(Box.createVerticalStrut(12));
 
         JButton resetButton = new JButton("Reset");
         resetButton.setAlignmentX(Component.CENTER_ALIGNMENT);
         p_vars_controls.add(resetButton);
+        p_vars_controls.add(Box.createVerticalGlue());
 
         /*
         EVENTS

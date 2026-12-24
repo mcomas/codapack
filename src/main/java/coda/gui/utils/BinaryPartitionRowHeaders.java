@@ -46,6 +46,8 @@ public class BinaryPartitionRowHeaders extends JTable implements ChangeListener,
         this.order = order;
         this.variables = variables;
         nvariables = variables.length;
+        main.addPropertyChangeListener(this);
+        setFont(main.getFont());
 
         setRowHeight(heightRow);
         setFocusable( false );
@@ -59,7 +61,11 @@ public class BinaryPartitionRowHeaders extends JTable implements ChangeListener,
         addColumn( column );
         column.setCellRenderer(new BinaryParitionRowHeaderCellRenderer());
 
-        getColumnModel().getColumn(0).setPreferredWidth(150);
+        FontMetrics metrics = getFontMetrics(getFont());
+        int width = 150;
+        for (String variable : variables) width = Math.max(width, metrics.stringWidth(variable) + 16);
+        int maximumWidth = (int)Math.round(360 * Math.max(1.0, getFont().getSize2D() / 12.0));
+        getColumnModel().getColumn(0).setPreferredWidth(Math.min(width, maximumWidth));
         setPreferredScrollableViewportSize(getPreferredSize());
 
     }
@@ -106,6 +112,7 @@ public class BinaryPartitionRowHeaders extends JTable implements ChangeListener,
         if ("model".equals(e.getPropertyName())){
             setModel( main.getModel() );
         }
+        if ("rowHeight".equals(e.getPropertyName())) setRowHeight(main.getRowHeight());
     }
     /*
     @Override
@@ -148,14 +155,15 @@ public class BinaryPartitionRowHeaders extends JTable implements ChangeListener,
                 if (header != null){
                     setForeground(header.getForeground());
                     setBackground(header.getBackground());
-                    setFont(header.getFont());
+                    setFont(table.getFont());
                 }
             }
 
             if (isSelected){
-                setFont( getFont().deriveFont(Font.BOLD) );
+                setFont(getFont().deriveFont(Font.BOLD, getFont().getSize2D()));
             }
             setText((value == null) ? "" : value.toString());
+            setToolTipText(getText());
             setBorder(UIManager.getBorder("TableHeader.cellBorder"));
 
             return this;
