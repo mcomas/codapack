@@ -53,6 +53,7 @@ import java.lang.*;
 import java.net.MalformedURLException;
 
 import javax.swing.JProgressBar;
+import javax.swing.UIManager;
 
 
 public final class OutputPanel extends JFXPanel {
@@ -60,6 +61,9 @@ public final class OutputPanel extends JFXPanel {
     public final long serialVersionUID = 1L;
 
     private Scene scene;
+    // Capture the Swing look-and-feel font before switching to the FX thread.
+    private final double outputFontScale = OutputTextScaling.fontScale(
+            UIManager.getFont("Label.font"));
 
     private Writer fileWriter;
     int width = 0;
@@ -105,6 +109,7 @@ public final class OutputPanel extends JFXPanel {
 
     public void iniFx() {
         browser = new Browser(HTMLName);
+        browser.browser.setFontScale(outputFontScale);
         scene = new Scene(browser, 500, 350, Color.web("#666970"));
         this.setScene(scene);
     }
