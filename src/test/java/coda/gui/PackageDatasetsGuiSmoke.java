@@ -104,6 +104,7 @@ public final class PackageDatasetsGuiSmoke {
         CoDaPackMain.re = RIntegrationService.initializeEngine(new String[]{"--vanilla", "--no-save"});
         var engine = CoDaPackMain.re;
         coda.service.CalculateVariablesSmoke.run(engine);
+        coda.gui.menu.AnalysisProgressSmoke.run(engine, work);
         engine.eval("{X <- matrix(999,1,1); GROUP <- 'keep'; cdp_res <- list(sentinel=TRUE)}");
         String[] before = engine.eval("ls(all.names=TRUE)").asStringArray();
         String[] attached = engine.eval("search()").asStringArray();

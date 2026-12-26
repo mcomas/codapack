@@ -72,7 +72,6 @@ import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JProgressBar;
 import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
 import javax.swing.JTable;
@@ -336,8 +335,7 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
         setEnabled(!running);
         setCursor(running ? Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR) : Cursor.getDefaultCursor());
         if(running){
-            JProgressBar bar = new JProgressBar();
-            bar.setIndeterminate(true);
+            AnalysisProgressBar bar = new AnalysisProgressBar();
             JPanel panel = new JPanel(new BorderLayout(0, 10));
             panel.setBorder(BorderFactory.createEmptyBorder(15, 20, 15, 20));
             panel.add(new JLabel("Running " + analysisTitle + "..."), BorderLayout.NORTH);
