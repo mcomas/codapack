@@ -24,3 +24,23 @@ cdp_print_sbp = function(sbp, pnames){
               paste, collapse=' '), sep='\n')
   }))
 }
+# Temporary correction of zCompositions::lrEM (error present in version 1.6.2).
+# The parameter matrix in lm.sweep() is already swept on the intercept (first
+# row and column), so only the observed variables, 2:(q + 1), must be swept.
+# zCompositions sweeps 1:(q + 1), which gives wrong regression coefficients.
+# Returns the function 'name' (lrEM or lrEMplus) using the corrected lrEM. If
+# the wrong call is not found (corrected package), lrEM is used unchanged.
+cdp_zcompositions = function(name){
+  correct = function(e){
+    if(!is.call(e)) return(e)
+    if(identical(e, quote(sweep.matrix(A, 1:(q + 1))))) return(quote(sweep.matrix(A, 2:(q + 1))))
+    for(i in seq_along(e)) if(is.call(e[[i]])) e[[i]] = correct(e[[i]])
+    e
+  }
+  env = new.env(parent = asNamespace("zCompositions"))
+  env$lrEM = zCompositions::lrEM
+  body(env$lrEM) = correct(body(env$lrEM))
+  f = get(name, envir = env)
+  environment(f) = env
+  f
+}

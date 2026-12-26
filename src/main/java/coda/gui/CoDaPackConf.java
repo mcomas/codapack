@@ -44,7 +44,7 @@ import java.util.logging.Logger;
  */
 public class CoDaPackConf {
 
-    public static String CoDaVersion = "2 04 1 (2027)";
+    public static String CoDaVersion = "2 04 2 (2027)";
 
     public static int[] getVersionNum(String version_str) {
         int num[] = new int[3];

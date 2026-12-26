@@ -1,3 +1,9 @@
+CoDaPack 2.04.2 (2027)
+
+- Corrected log-ratio EM imputation of zeros and missing values (non-robust option):
+  zCompositions::lrEM, up to at least version 1.6.2, computes wrong regression coefficients.
+  Results obtained with previous versions may change.
+
 CoDaPack 2.04.1 (2027)
 
 - User extensions in a separate folder, configured from Configuration.
@@ -5,5 +11,5 @@ CoDaPack 2.04.1 (2027)
 - Import datasets from coda.base and zCompositions.
 - Signed internet updates with an external updater, workspace recovery and rollback.
 
-The automatic updater requires a packaged installation of this release or newer.
+The automatic updater requires a packaged installation of 2.04.1 or newer.
 Older installations must first use the full installer, including Java 25.

@@ -20,27 +20,27 @@ public final class UpdateProcessSmoke {
         System.setProperty("codapack.update.home",work.resolve("store").toString());
         var keys=KeyPairGenerator.getInstance("Ed25519").generateKeyPair();key=keys.getPrivate();publicKey=keys.getPublic();
         byte[] updater;
-        try(var jar=new JarFile(base.toFile());var in=jar.getInputStream(jar.getJarEntry("updater/CoDaPack-2.04.1-updater.jar"))) {updater=in.readAllBytes();}
+        try(var jar=new JarFile(base.toFile());var in=jar.getInputStream(jar.getJarEntry("updater/CoDaPack-"+coda.gui.CoDaPackConf.getVersion()+"-updater.jar"))) {updater=in.readAllBytes();}
         byte[] testUpdater=replaceKey(updater,null);
         base=work.resolve("test-bootstrap.jar");Files.write(base,replaceKey(Files.readAllBytes(Path.of(args[0])),testUpdater));
         good=stub(false);bad=stub(true);UpdateStore store=new UpdateStore(base);var installer=new UpdateInstaller(store,publicKey);
         Path marker=work.resolve("started.txt"),recovery=work.resolve("recovery.cdp");Files.writeString(recovery,"{\"dataframes\":[{\"name\":\"Aigua àcida\",\"variables\":[]}]}\n");
-        var first=fixture("2.04.2",good);Path dir=installer.prepare(first,lastArchive);
-        installer.activate(dir,"2.04.1");
-        Process initial=launch(marker,recovery);require(initial.waitFor()==0,"Initial updated process failed");require(Files.readString(marker).startsWith("2.04.2|"),"Updated app did not launch");
+        var first=fixture("2.04.3",good);Path dir=installer.prepare(first,lastArchive);
+        installer.activate(dir,"2.04.2");
+        Process initial=launch(marker,recovery);require(initial.waitFor()==0,"Initial updated process failed");require(Files.readString(marker).startsWith("2.04.3|"),"Updated app did not launch");
         require(!store.active().getBoolean("pending"),"Healthy startup was not confirmed");
-        var failed=fixture("2.04.3",bad);Path broken=installer.prepare(failed,lastArchive);installer.activate(broken,"2.04.2");Files.delete(marker);
+        var failed=fixture("2.04.4",bad);Path broken=installer.prepare(failed,lastArchive);installer.activate(broken,"2.04.3");Files.delete(marker);
         Process rollback=launch(marker,recovery);require(rollback.waitFor()==0,"Rollback process failed");
-        require(store.active().getString("version").equals("2.04.2"),"Failed startup did not restore previous version");
+        require(store.active().getString("version").equals("2.04.3"),"Failed startup did not restore previous version");
         require(Files.readString(marker).contains("Aigua àcida"),"Recovery workspace did not reach restored process");
         System.out.println("PASS: separate application process, health acknowledgement, failed startup rollback and UTF-8 recovery workspace.");
-        var next=fixture("2.04.4",good);Path zip=lastArchive;Path job=Files.createTempDirectory(store.home.resolve("jobs"),"process-");
+        var next=fixture("2.04.5",good);Path zip=lastArchive;Path job=Files.createTempDirectory(store.home.resolve("jobs"),"process-");
         Path json=job.resolve("manifest.json"),sig=job.resolve("manifest.sig");Files.write(json,next.json());Files.write(sig,next.signature());
         Path updaterJar=job.resolve("updater.jar");Files.write(updaterJar,testUpdater);
         var parent=new ProcessBuilder(java(),"-cp",good.toString(),"coda.gui.CoDaPackMain","wait").start();
         JSONObject request=new JSONObject();request.put("baseJar",base.toString());request.put("updateHome",work.resolve("store").toString());
         request.put("parentPid",parent.pid());request.put("parentStarted",parent.info().startInstant().orElseThrow().toEpochMilli());
-        request.put("manifest",json.toString());request.put("signature",sig.toString());request.put("archive",zip.toString());request.put("runningVersion","2.04.2");
+        request.put("manifest",json.toString());request.put("signature",sig.toString());request.put("archive",zip.toString());request.put("runningVersion","2.04.3");
         request.put("workingDirectory",work.toString());request.put("workspace",recovery.toString());request.put("originalWorkspace","");
         Files.writeString(job.resolve("job.json"),request.toString());Files.delete(marker);
         // Forward the marker path via a test-only property consumed by the controlled fixture.
@@ -48,7 +48,7 @@ public final class UpdateProcessSmoke {
         require(updaterProcess.waitFor()==0,"Standalone updater failed");
         long deadline=System.nanoTime()+Duration.ofSeconds(15).toNanos();
         while((!Files.exists(marker)||store.active().optBoolean("pending",true))&&System.nanoTime()<deadline)Thread.sleep(100);
-        require(Files.readString(marker).startsWith("2.04.4|"),"External updater did not restart the new release");
+        require(Files.readString(marker).startsWith("2.04.5|"),"External updater did not restart the new release");
         require(!store.active().getBoolean("pending"),"External update was not confirmed");
         require(Files.readString(marker).contains("Aigua àcida"),"External update lost its recovery workspace");
         System.out.println("PASS: embedded standalone updater waits for its parent, activates the release and restarts through the stable launcher.");
@@ -59,7 +59,7 @@ public final class UpdateProcessSmoke {
             ZipEntry entry;while((entry=in.getNextEntry())!=null) {
                 out.putNextEntry(new ZipEntry(entry.getName()));
                 if(entry.getName().equals("updates/public-key.der")) out.write(publicKey.getEncoded());
-                else if(updater!=null && entry.getName().equals("updater/CoDaPack-2.04.1-updater.jar")) out.write(updater);
+                else if(updater!=null && entry.getName().equals("updater/CoDaPack-"+coda.gui.CoDaPackConf.getVersion()+"-updater.jar")) out.write(updater);
                 else in.transferTo(out);
                 out.closeEntry();in.closeEntry();
             }
