@@ -28,19 +28,21 @@ cdp_print_sbp = function(sbp, pnames){
 # The parameter matrix in lm.sweep() is already swept on the intercept (first
 # row and column), so only the observed variables, 2:(q + 1), must be swept.
 # zCompositions sweeps 1:(q + 1), which gives wrong regression coefficients.
-# Returns the function 'name' (lrEM or lrEMplus) using the corrected lrEM. If
-# the wrong call is not found (corrected package), lrEM is used unchanged.
-cdp_zcompositions = function(name){
+# 'f' is lrEM or a function of the same package that calls it (lrEMplus);
+# returns f using the corrected lrEM. If the wrong call is not found (corrected
+# package), nothing changes. The package is not named in the code because
+# CoDaPack requires the packages named here in all the analyses.
+cdp_correct_lrEM = function(f){
   correct = function(e){
     if(!is.call(e)) return(e)
     if(identical(e, quote(sweep.matrix(A, 1:(q + 1))))) return(quote(sweep.matrix(A, 2:(q + 1))))
     for(i in seq_along(e)) if(is.call(e[[i]])) e[[i]] = correct(e[[i]])
     e
   }
-  env = new.env(parent = asNamespace("zCompositions"))
-  env$lrEM = zCompositions::lrEM
+  env = new.env(parent = environment(f))
+  env$lrEM = get("lrEM", envir = environment(f))
   body(env$lrEM) = correct(body(env$lrEM))
-  f = get(name, envir = env)
+  body(f) = correct(body(f))
   environment(f) = env
   f
 }

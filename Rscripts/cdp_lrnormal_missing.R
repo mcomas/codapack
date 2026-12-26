@@ -6,7 +6,7 @@ cdp_check = function(){
   
 }
 cdp_analysis = function(){
-  Ximp <- cdp_zcompositions("lrEM")(X,label=NA,imp.missing=TRUE,ini.cov="complete.obs",rob=V1)
+  Ximp <- cdp_correct_lrEM(zCompositions::lrEM)(X,label=NA,imp.missing=TRUE,ini.cov="complete.obs",rob=V1)
   names(Ximp) = paste0("z.", colnames(X))
   
   # Ooutput

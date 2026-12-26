@@ -46,6 +46,13 @@ class RPackagesTest {
         assertTrue(message.contains("install.packages(c(\"fpc\", \"coda.base\"))"));
     }
 
+    /** Packages named in the helpers would be required by every R analysis. */
+    @Test
+    void helperFunctionsDoNotRequirePackages() throws IOException {
+        assertEquals(Set.of(), RPackages.packagesUsedBy(
+                MenuStructureTest.SCRIPTS_DIR.resolve(".cdp_helper_functions.R")));
+    }
+
     @Test
     void installScriptCoversEveryPackageUsedByMenuScripts() throws IOException {
         Set<String> used = new TreeSet<>(RPackages.packagesUsedBy(

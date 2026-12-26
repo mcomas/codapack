@@ -13,7 +13,7 @@ run = function(script, ...){
 h = new.env(); sys.source(file.path(scripts, '.cdp_helper_functions.R'), envir = h)
 
 # The corrected sweep gives the coefficients of the conditional distribution
-f = h$cdp_zcompositions('lrEM')
+f = h$cdp_correct_lrEM(zCompositions::lrEM)
 def = Filter(function(e) is.call(e) && identical(e[[2]], as.name('lm.sweep')), as.list(body(f))[-1])[[1]]
 sweep = eval(def[[3]])
 set.seed(1); Z = matrix(rnorm(400), 100) %*% matrix(runif(16), 4) + 5
