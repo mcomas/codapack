@@ -1163,7 +1163,7 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
                     // System.out.println("Selector: " + selector);
                     String sel_names[] = null;
                     if(selector.equals("X")){
-                        sel_names = ((DataSelector1to2)ds).getSelectedDataA();
+                        sel_names = ds.getSelectedData();
                     }
                     if(selector.equals("Y")){
                         sel_names = ((DataSelector1to2)ds).getSelectedDataB();
