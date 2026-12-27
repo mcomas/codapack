@@ -115,6 +115,7 @@ public class PredictiveRegionPlotMenu extends AbstractMenuDialog{
                 TernaryPlot2dWindow plot = new TernaryPlot2dWindow(df, display, "Ternary Predictive Region", this.yamlFile, this.helpTitle);
                 plot.setLocationRelativeTo(mainApplication);
                 plot.setCenter(CoDaStats.center(data));
+                plot.setTableSource(mainApplication::getAllDataFrames, mainApplication::getActiveDataFrame);
                 plot.setVisible(true);
             }else{// selectedNames.length == 4
                 TernaryPlot3dDisplay display = new TernaryPlot3dDisplay(selectedNames);

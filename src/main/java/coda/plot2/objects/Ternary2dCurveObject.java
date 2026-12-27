@@ -56,6 +56,7 @@ public class Ternary2dCurveObject implements Ternary2dObject{
     private double data[][];
     private double data0[][];
     private double dataset[][];
+    private String source = null;
 
     double center[];
     private CoDa2dDisplay display;
@@ -164,7 +165,12 @@ public class Ternary2dCurveObject implements Ternary2dObject{
  
     @Override
     public String toString() {
-        return("Curve");
+        return source == null ? "Curve" : "Curve (" + source + ")";
+    }
+
+    /** Origin of the values, shown in the list of elements. */
+    public void setSource(String source){
+        this.source = source;
     }
 
 

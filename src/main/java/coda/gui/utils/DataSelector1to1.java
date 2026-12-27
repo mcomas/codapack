@@ -46,6 +46,8 @@ import javax.swing.JScrollPane;
 import javax.swing.ListModel;
 import javax.swing.border.Border;
 import javax.swing.border.TitledBorder;
+import javax.swing.event.ListDataEvent;
+import javax.swing.event.ListDataListener;
 /**
  *
  * @author mcomas
@@ -183,6 +185,20 @@ public final class DataSelector1to1 extends DataSelector {
             res[i] = (String)model.getElementAt(i);
 
         return res;
+    }
+    /** Runs the listener whenever the selected variables or their order change. */
+    public void addSelectionListener(final Runnable listener){
+        final ListDataListener contents = new ListDataListener(){
+            public void intervalAdded(ListDataEvent e){ listener.run(); }
+            public void intervalRemoved(ListDataEvent e){ listener.run(); }
+            public void contentsChanged(ListDataEvent e){ listener.run(); }
+        };
+        vars_selected.getModel().addListDataListener(contents);
+        vars_selected.addPropertyChangeListener("model", evt -> {
+            ((ListModel<?>)evt.getOldValue()).removeListDataListener(contents);
+            ((ListModel<?>)evt.getNewValue()).addListDataListener(contents);
+            listener.run();
+        });
     }
     public DataSelector setBorderTitle(String title){
         dsBorder.setTitle(title);

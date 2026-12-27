@@ -25,6 +25,7 @@
 package coda.gui.menu;
 
 import coda.gui.CoDaPackMain;
+import java.awt.Dialog;
 import java.awt.Toolkit;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
@@ -41,5 +42,8 @@ public class CoDaPackDialog extends JDialog{
     }
     public CoDaPackDialog(JFrame app, String title){
         super(app, title);
+    }
+    public CoDaPackDialog(Dialog owner, String title){
+        super(owner, title);
     }
 }

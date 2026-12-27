@@ -26,6 +26,7 @@ package coda.plot2.window;
 
 import coda.ext.jama.Matrix;
 import coda.gui.menu.CoDaPackDialog;
+import coda.gui.utils.AddDataFromTable;
 import coda.gui.utils.AddDataManually;
 import coda.plot2.ColorPanel;
 import coda.plot2.PlotUtils;
@@ -43,6 +44,7 @@ import javax.swing.JButton;
 import javax.swing.JColorChooser;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.border.BevelBorder;
@@ -55,6 +57,8 @@ public class TernaryPlot2dDialogCoDaLines extends CoDaPackDialog{
 
     double JTextBox [] = null;
     double data[][] = null;
+    String source = null;
+    JLabel dataInfo = new JLabel("No data");
     SamplePanel sample = new SamplePanel();
     ColorPanel selectedColor;
     Color selColor = Color.black;
@@ -76,7 +80,7 @@ public class TernaryPlot2dDialogCoDaLines extends CoDaPackDialog{
             }
         });
         JButton fromTable = new JButton("Add data from table");
-        fromTable.setEnabled(false);
+        fromTable.setEnabled(!window.getTables().isEmpty());
         fromTable.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 fromTableButton();
@@ -108,6 +112,9 @@ public class TernaryPlot2dDialogCoDaLines extends CoDaPackDialog{
 
         JPanel mainArea = new JPanel();
         mainArea.add(importing);
+        dataInfo.setHorizontalAlignment(JLabel.CENTER);
+        dataInfo.setPreferredSize(new Dimension(520,20));
+        mainArea.add(dataInfo);
         mainArea.add(propertyPanel);
         mainArea.add(samplePanel);
         
@@ -134,6 +141,10 @@ public class TernaryPlot2dDialogCoDaLines extends CoDaPackDialog{
         return C;
      }
     private void acceptButton(){
+        if(data == null || data[0].length < 2){
+            JOptionPane.showMessageDialog(this, "Add at least two rows of data first.");
+            return;
+        }
         TernaryPlot2dDisplay display = window.getDisplay();
         double a[][] = new Matrix(data).transpose().getArray();
         double [][] curve = PlotUtils.segment(a[0], a[1], 100);
@@ -146,11 +157,9 @@ public class TernaryPlot2dDialogCoDaLines extends CoDaPackDialog{
             f = Float.parseFloat(jSize.getText());
         }catch(NumberFormatException e){}
         curveObject3.setSize(f);
-        curveObject3.setColor(selColor);
-        display.addCoDaObject( curveObject3 );
-        //Ternary2dObject dataObject = new Ternary2dDataObject(display, new Matrix(data).transpose().getArray(), shape);
-        //display.addCoDaObject(dataObject);
-        display.repaint();
+        curveObject3.setColor(selectedColor.getBackground());
+        curveObject3.setSource(source);
+        window.addPlotObject(curveObject3);
         setVisible(false);
     }
 
@@ -159,10 +168,21 @@ public class TernaryPlot2dDialogCoDaLines extends CoDaPackDialog{
         AddDataManually dialog = new AddDataManually(this, data, labels);
         dialog.setModal(true);
         dialog.setVisible(true);
-        data = dialog.data;
+        if(dialog.data != data){
+            data = dialog.data;
+            source = null;
+            dataInfo.setText("Manual data (" + data[0].length + " rows)");
+        }
     }
     
-    private void fromTableButton(){ }
+    private void fromTableButton(){
+        AddDataFromTable dialog = window.askDataFromTable(this, true);
+        if(dialog != null){
+            data = dialog.data;
+            source = dialog.source;
+            dataInfo.setText(source + " (" + data[0].length + " rows)");
+        }
+    }
 
 //    private class ColorPanel extends JPanel implements MouseListener{
 //        Color color = new Color(70, 70, 200);

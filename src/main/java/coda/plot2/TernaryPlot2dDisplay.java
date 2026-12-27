@@ -79,6 +79,9 @@ public class TernaryPlot2dDisplay extends coda.plot.CoDa2dDisplay{
         this.textLabel = names;
         visualObject.addAll(Arrays.asList(objects));
     }
+    public String[] getLabels(){
+        return textLabel;
+    }
     public double[] getCenter(){
         double[] ones = {1, 1, 1};
         if(visualObject.size() > 1)

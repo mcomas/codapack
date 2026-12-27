@@ -131,7 +131,7 @@ public class CoDaPlotWindow extends javax.swing.JFrame implements KeyListener{
             protected JMenuItem itemObsName;
             private final String ITEM_SHOW_NAMES = "Show observation names";
             protected JCheckBoxMenuItem itemShowObsName;
-    DataFrame dataframe;
+    protected DataFrame dataframe;
     public CoDaPlotWindow(DataFrame dataframe, final AbstractCoDaDisplay plotDisplay, String title) {
         this.setFocusable(true);
         this.addKeyListener(this);

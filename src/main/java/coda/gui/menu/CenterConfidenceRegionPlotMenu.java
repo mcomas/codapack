@@ -136,6 +136,7 @@ public class CenterConfidenceRegionPlotMenu extends AbstractMenuDialog{
                 }
                 TernaryPlot2dWindow plot = new TernaryPlot2dWindow(df, display, "Ternary Center Confidence Region", this.yamlFile, this.helpTitle);
                 plot.setCenter(CoDaStats.center(data));
+                plot.setTableSource(mainApplication::getAllDataFrames, mainApplication::getActiveDataFrame);
                 plot.setLocationRelativeTo(mainApplication);
                 plot.setVisible(true);
             }else{// selectedNames.length == 4

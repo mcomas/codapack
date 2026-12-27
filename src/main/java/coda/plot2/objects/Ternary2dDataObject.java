@@ -60,6 +60,7 @@ public final class Ternary2dDataObject implements Ternary2dObject{
     private double data[][];
     private double data0[][];
     private double dataset[][];
+    private String source = null;
     private String labels[] = null;
     private CoDa2dDisplay display;
     private boolean showData[];
@@ -168,7 +169,12 @@ public final class Ternary2dDataObject implements Ternary2dObject{
 
     @Override
     public String toString() {
-        return("Data");
+        return source == null ? "Data" : "Data (" + source + ")";
+    }
+
+    /** Origin of the values, shown in the list of elements. */
+    public void setSource(String source){
+        this.source = source;
     }
 
     public void setParameters(JFrame f){

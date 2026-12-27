@@ -36,6 +36,7 @@ import coda.plot.window.*;
 import coda.gui.CoDaPackMain;
 import coda.gui.menu.AbstractMenuDialog;
 import coda.gui.menu.HelpMenu;
+import coda.gui.utils.AddDataFromTable;
 import coda.plot2.objects.Ternary2dGridObject;
 import coda.plot2.TernaryPlot2dDisplay;
 import coda.plot2.objects.Ternary2dObject;
@@ -51,6 +52,8 @@ import java.awt.event.WindowEvent;
 import java.awt.event.WindowListener;
 import java.io.FileNotFoundException;
 import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import javax.swing.BorderFactory;
@@ -84,6 +87,8 @@ public class TernaryPlot2dWindow extends CoDaPlot2dWindow{
     private JCheckBox checkBoxCenteredSelector = new JCheckBox();
 
     private double invCenter[] = null;
+    private Supplier<? extends List<DataFrame>> tables = null;
+    private Supplier<DataFrame> activeTable = null;
     
     private JButton rotate;
     //private JButton standard;
@@ -293,6 +298,45 @@ public class TernaryPlot2dWindow extends CoDaPlot2dWindow{
     void element(){
         TernaryObject obj = (TernaryObject) dataList.getModel().getElementAt(dataList.getSelectedIndex());
         obj.setParameters(this);
+    }
+    /** Gives access to the tables open at each moment and to the active one. */
+    public void setTableSource(Supplier<? extends List<DataFrame>> tables, Supplier<DataFrame> activeTable){
+        this.tables = tables;
+        this.activeTable = activeTable;
+    }
+    List<DataFrame> getTables(){
+        List<DataFrame> open = new ArrayList<DataFrame>();
+        if(tables != null) open.addAll(tables.get());
+        else if(dataframe != null) open.add(dataframe);
+        return open;
+    }
+    /** The table of the plot or, if it is no longer open, the active one. */
+    DataFrame getDefaultTable(){
+        for(DataFrame table : getTables())
+            if(table == dataframe) return table;
+        return activeTable == null ? null : activeTable.get();
+    }
+    /**
+     * Asks for data from the open tables.
+     * @return the closed dialog, or null if there is nothing to add
+     */
+    AddDataFromTable askDataFromTable(JDialog owner, boolean connected){
+        List<DataFrame> open = getTables();
+        if(open.isEmpty()){
+            JOptionPane.showMessageDialog(owner, "There are no open tables.");
+            return null;
+        }
+        AddDataFromTable dialog = new AddDataFromTable(owner, open, getDefaultTable(),
+                ternaryPlot.getLabels(), connected);
+        dialog.setVisible(true);
+        return dialog.data == null ? null : dialog;
+    }
+    /** Adds an object to the plot, centering it if the plot is centered. */
+    void addPlotObject(Ternary2dObject object){
+        ternaryPlot.addCoDaObject(object);
+        if(checkBoxCenteredSelector.isSelected())
+            checkBoxCenteredSelectorActionPerformed(null);
+        ternaryPlot.repaint();
     }
     void addDataSet(){
         new TernaryPlot2dDialogDataSet(this).setVisible(true);

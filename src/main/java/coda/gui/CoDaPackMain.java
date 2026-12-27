@@ -651,6 +651,7 @@ public final class CoDaPackMain extends JFrame {
                         "Ternary/Quaternary Plot Empty Help Menu");
                 frame.setLocationRelativeTo(this);
                 frame.setCenter(center);
+                frame.setTableSource(this::getAllDataFrames, this::getActiveDataFrame);
                 frame.setVisible(true);
                 break;
             case "TernaryQuaternaryPCPlot":
