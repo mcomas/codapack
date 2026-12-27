@@ -8,10 +8,12 @@ import java.awt.Dimension;
 import java.awt.Window;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
+import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JTextField;
 
 /** Sizes analysis dialogs from their controls, with scrolling on smaller screens. */
 final class AnalysisDialogLayout {
@@ -45,6 +47,22 @@ final class AnalysisDialogLayout {
             }
         }
         allowControlHeights(options);
+        keepSingleLineHeights(options);
+    }
+
+    /** BoxLayout would otherwise stretch fields to fill the height of the dialog. */
+    private static void keepSingleLineHeights(Container container) {
+        boolean stretches = container.getLayout() instanceof BoxLayout;
+        for (Component child : container.getComponents()) {
+            if (child instanceof JTextField || child instanceof JComboBox) {
+                if (stretches) {
+                    child.setMaximumSize(new Dimension(child.getMaximumSize().width,
+                            child.getPreferredSize().height));
+                }
+            } else if (child instanceof Container nested) {
+                keepSingleLineHeights(nested);
+            }
+        }
     }
 
     private static void allowControlHeights(Component component) {

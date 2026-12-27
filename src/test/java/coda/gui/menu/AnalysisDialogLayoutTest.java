@@ -1,5 +1,6 @@
 package coda.gui.menu;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import coda.DataFrame;
@@ -19,10 +20,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
+import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import org.junit.jupiter.api.Test;
@@ -122,6 +125,26 @@ class AnalysisDialogLayoutTest {
             } finally {
                 previous.forEach(UIManager::put);
             }
+        });
+    }
+
+    @Test
+    void singleLineOptionsKeepTheirHeightAtTheTop() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            JPanel options = AnalysisDialogLayout.optionsPanel();
+            JLabel label = new JLabel("Predictive level");
+            JTextField field = new JTextField("0.90 0.95 0.99", 14);
+            JComboBox<String> combo = new JComboBox<>(new String[] { "a", "b" });
+            options.add(label);
+            options.add(field);
+            options.add(combo);
+            AnalysisDialogLayout.prepareOptions(options);
+            options.setSize(300, 500);
+            layout(options);
+            assertEquals(field.getPreferredSize().height, field.getHeight());
+            assertEquals(combo.getPreferredSize().height, combo.getHeight());
+            assertEquals(label.getY() + label.getHeight(), field.getY());
+            assertTrue(combo.getY() + combo.getHeight() < 150);
         });
     }
 
