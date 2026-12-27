@@ -27,16 +27,47 @@ package coda.plot2;
 import coda.BasicStats;
 import coda.CoDaStats;
 import coda.ext.jama.Matrix;
+import java.awt.Color;
 import java.awt.Shape;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Line2D;
 import java.awt.geom.Point2D;
+import java.util.Arrays;
 
 /**
  *
  * @author mcomas
  */
 public class PlotUtils {
+    /**
+     * Shades of a color to tell apart the regions of several levels: the lowest
+     * level gets the darkest one. Shades depend on the order of the levels, not
+     * on their values, which are usually too close to each other.
+     */
+    public static Color[] levelColors(Color base, double[] levels){
+        double[] sorted = Arrays.stream(levels).distinct().sorted().toArray();
+        double luminance = (0.299 * base.getRed() + 0.587 * base.getGreen() + 0.114 * base.getBlue()) / 255;
+        Color[] colors = new Color[levels.length];
+        for(int i=0;i<levels.length;i++){
+            if(sorted.length == 1){
+                colors[i] = base;
+                continue;
+            }
+            double position = Arrays.binarySearch(sorted, levels[i]) / (sorted.length - 1.0);
+            // Light colors are darkened, as they would vanish into the background.
+            if(luminance > 0.45)
+                colors[i] = mix(Color.BLACK, base, 0.4 + 0.4 * position);
+            else
+                colors[i] = mix(base, Color.WHITE, position * Math.min(0.6, (0.65 - luminance) / (1 - luminance)));
+        }
+        return colors;
+    }
+    private static Color mix(Color from, Color to, double t){
+        return new Color(
+                (int)Math.round(from.getRed() + t * (to.getRed() - from.getRed())),
+                (int)Math.round(from.getGreen() + t * (to.getGreen() - from.getGreen())),
+                (int)Math.round(from.getBlue() + t * (to.getBlue() - from.getBlue())));
+    }
     public static Shape drawAxis(double[] o, double[] v){
 
         return new Line2D.Double(
