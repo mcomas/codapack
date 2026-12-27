@@ -1,6 +1,7 @@
 package coda.gui.menu;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import coda.DataFrame;
@@ -19,7 +20,9 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import javax.swing.Box;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -145,6 +148,30 @@ class AnalysisDialogLayoutTest {
             assertEquals(combo.getPreferredSize().height, combo.getHeight());
             assertEquals(label.getY() + label.getHeight(), field.getY());
             assertTrue(combo.getY() + combo.getHeight() < 150);
+        });
+    }
+
+    @Test
+    void selectorTakesTheSpaceOfEmptyOptions() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            JPanel options = AnalysisDialogLayout.optionsPanel();
+            options.add(Box.createRigidArea(new Dimension(15, 15)));
+            options.add(Box.createVerticalGlue());
+            JPanel selector = new JPanel();
+            JScrollPane body = AnalysisDialogLayout.body(selector, options);
+            AnalysisDialogLayout.prepareOptions(options);
+            body.setSize(800, 400);
+            layout(body);
+            assertFalse(options.isVisible());
+            // Only the margins of the content are left.
+            assertEquals(800 - 16, selector.getWidth());
+
+            // Dialogs are reused, so options added later have to appear.
+            options.add(new JCheckBox("Robust"));
+            AnalysisDialogLayout.prepareOptions(options);
+            layout(body);
+            assertTrue(options.isVisible());
+            assertTrue(selector.getWidth() < 800 - 16);
         });
     }
 

@@ -7,6 +7,7 @@ import java.awt.Container;
 import java.awt.Dimension;
 import java.awt.Window;
 import javax.swing.BorderFactory;
+import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
@@ -48,6 +49,16 @@ final class AnalysisDialogLayout {
         }
         allowControlHeights(options);
         keepSingleLineHeights(options);
+        // Hidden, the selector takes its space.
+        options.setVisible(hasControls(options));
+    }
+
+    /** Dialogs without options may still contain the struts and glue around them. */
+    private static boolean hasControls(JPanel options) {
+        for (Component child : options.getComponents()) {
+            if (!(child instanceof Box.Filler)) return true;
+        }
+        return false;
     }
 
     /** BoxLayout would otherwise stretch fields to fill the height of the dialog. */
