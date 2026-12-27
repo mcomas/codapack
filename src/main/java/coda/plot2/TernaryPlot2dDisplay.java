@@ -53,6 +53,7 @@ public class TernaryPlot2dDisplay extends coda.plot.CoDa2dDisplay{
     protected ArrayList<Ternary2dObject> visualObject = new ArrayList<Ternary2dObject>();
     
     protected boolean isCentered = false;
+    private boolean showLegend = false;
     protected double[] center;
 
     // Simple vertices    
@@ -142,6 +143,25 @@ public class TernaryPlot2dDisplay extends coda.plot.CoDa2dDisplay{
             drawLabels(g2);
 
         drawAxis(g2);
+        if(showLegend)
+            drawObjectsLegend(g2);
+    }
+    public void setShowLegend(boolean showLegend){
+        this.showLegend = showLegend;
+    }
+    private void drawObjectsLegend(Graphics2D g2){
+        g2.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
+        FontMetrics metrics = g2.getFontMetrics();
+        int rowHeight = metrics.getHeight() + 4;
+        int centerY = 10 + rowHeight / 2;
+        for(Ternary2dObject object : visualObject){
+            String text = object.getLegendText();
+            if(text == null) continue;
+            object.plotLegendSymbol(g2, new Point2D.Double(18, centerY));
+            g2.setColor(Color.black);
+            g2.drawString(text, 34, centerY + (metrics.getAscent() - metrics.getDescent()) / 2);
+            centerY += rowHeight;
+        }
     }
     public void drawAxis(Graphics2D g2){
         g2.setColor( config.getColor("axis") );

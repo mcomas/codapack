@@ -153,7 +153,7 @@ public class TernaryPlot2dDialogCurve extends CoDaPackDialog{
             
         }
         curveObject3.setSize(f);
-        curveObject3.setSource(source);
+        curveObject3.setName(source);
         window.addPlotObject(curveObject3);
         setVisible(false);
     }

@@ -60,7 +60,7 @@ public final class Ternary2dDataObject implements Ternary2dObject{
     private double data[][];
     private double data0[][];
     private double dataset[][];
-    private String source = null;
+    private String name = null;
     private String labels[] = null;
     private CoDa2dDisplay display;
     private boolean showData[];
@@ -169,12 +169,23 @@ public final class Ternary2dDataObject implements Ternary2dObject{
 
     @Override
     public String toString() {
-        return source == null ? "Data" : "Data (" + source + ")";
+        return name == null ? "Data" : "Data (" + name + ")";
     }
 
-    /** Origin of the values, shown in the list of elements. */
-    public void setSource(String source){
-        this.source = source;
+    /** Name shown in the legend and in the list of elements; null or blank for none. */
+    public void setName(String name){
+        this.name = name == null || name.isBlank() ? null : name.trim();
+    }
+
+    @Override
+    public String getLegendText(){
+        return name == null ? "Data" : name;
+    }
+
+    @Override
+    public void plotLegendSymbol(Graphics2D g2, Point2D p){
+        g2.setStroke(new BasicStroke(0.5f));
+        shape.plot(g2, p);
     }
 
     public void setParameters(JFrame f){
@@ -183,6 +194,9 @@ public final class Ternary2dDataObject implements Ternary2dObject{
         final ShapePanel selectedPanel = new ShapePanel();
         jd.setSize(300,300);
         JPanel propertyPanel = new JPanel();
+        final JTextField jName = new JTextField(name == null ? "" : name, 21);
+        propertyPanel.add(new JLabel("Name:"));
+        propertyPanel.add(jName);
         propertyPanel.add(new JLabel("Color:"));
         
         selectedColor.setBorder(BorderFactory.createBevelBorder(BevelBorder.RAISED));
@@ -200,6 +214,7 @@ public final class Ternary2dDataObject implements Ternary2dObject{
         jb.addActionListener(new ActionListener(){
             public void actionPerformed(ActionEvent e) {
                 
+                setName(jName.getText());
                 setColor(selectedColor.getBackground());
                 CoDaShape sh = selectedShape.getShape();
                 sh.setColor(selectedColor.getBackground());

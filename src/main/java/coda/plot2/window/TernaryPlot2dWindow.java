@@ -85,6 +85,7 @@ public class TernaryPlot2dWindow extends CoDaPlot2dWindow{
     private TernaryPlot2dDisplay ternaryPlot;
     private JCheckBox checkBoxGridSelector = new JCheckBox();
     private JCheckBox checkBoxCenteredSelector = new JCheckBox();
+    private JCheckBox checkBoxLegendSelector = new JCheckBox("Legend");
 
     private double invCenter[] = null;
     private Supplier<? extends List<DataFrame>> tables = null;
@@ -158,6 +159,10 @@ public class TernaryPlot2dWindow extends CoDaPlot2dWindow{
                 checkBoxGridSelectorActionPerformed(evt);
             }
         });
+        checkBoxLegendSelector.addActionListener(evt -> {
+            ternaryPlot.setShowLegend(checkBoxLegendSelector.isSelected());
+            ternaryPlot.repaint();
+        });
         checkBoxCenteredSelector.setText("Centered");
         checkBoxCenteredSelector.addActionListener(new ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -224,6 +229,7 @@ public class TernaryPlot2dWindow extends CoDaPlot2dWindow{
         
         controlTernaryPlot.add(checkBoxGridSelector);
         controlTernaryPlot.add(checkBoxCenteredSelector);
+        controlTernaryPlot.add(checkBoxLegendSelector);
         controlTernaryPlot.add(helpButton);
         particularControls1.setBorder(BorderFactory.createEtchedBorder(EtchedBorder.RAISED));
         particularControls1.add(controlTernaryPlot);
@@ -298,6 +304,7 @@ public class TernaryPlot2dWindow extends CoDaPlot2dWindow{
     void element(){
         TernaryObject obj = (TernaryObject) dataList.getModel().getElementAt(dataList.getSelectedIndex());
         obj.setParameters(this);
+        dataList.repaint();
     }
     /** Gives access to the tables open at each moment and to the active one. */
     public void setTableSource(Supplier<? extends List<DataFrame>> tables, Supplier<DataFrame> activeTable){

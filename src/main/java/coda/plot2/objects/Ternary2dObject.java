@@ -24,6 +24,9 @@
 
 package coda.plot2.objects;
 
+import java.awt.Graphics2D;
+import java.awt.geom.Point2D;
+
 /**
  *
  * @author marc
@@ -31,5 +34,13 @@ package coda.plot2.objects;
 public interface Ternary2dObject extends TernaryObject{
 
     void transformObject(coda.plot.CoDa2dDisplay display);
+
+    /** Text of the object in the legend, or null if it is not listed there. */
+    default String getLegendText(){
+        return null;
+    }
+
+    /** Draws the symbol of the object in the legend, centered at p. */
+    default void plotLegendSymbol(Graphics2D g2, Point2D p){ }
 
 }

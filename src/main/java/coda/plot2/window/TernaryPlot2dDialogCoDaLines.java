@@ -158,7 +158,7 @@ public class TernaryPlot2dDialogCoDaLines extends CoDaPackDialog{
         }catch(NumberFormatException e){}
         curveObject3.setSize(f);
         curveObject3.setColor(selectedColor.getBackground());
-        curveObject3.setSource(source);
+        curveObject3.setName(source);
         window.addPlotObject(curveObject3);
         setVisible(false);
     }

@@ -56,7 +56,7 @@ public class Ternary2dCurveObject implements Ternary2dObject{
     private double data[][];
     private double data0[][];
     private double dataset[][];
-    private String source = null;
+    private String name = null;
 
     double center[];
     private CoDa2dDisplay display;
@@ -139,6 +139,9 @@ public class Ternary2dCurveObject implements Ternary2dObject{
         final JTextField jSize = new JTextField(Float.toString(size));
         jd.setSize(300,300);
         JPanel propertyPanel = new JPanel();
+        final JTextField jName = new JTextField(name == null ? "" : name, 21);
+        propertyPanel.add(new JLabel("Name:"));
+        propertyPanel.add(jName);
         propertyPanel.add(new JLabel("Color:"));
         
         selectedColor.setBorder(BorderFactory.createBevelBorder(BevelBorder.RAISED));
@@ -152,6 +155,7 @@ public class Ternary2dCurveObject implements Ternary2dObject{
         jb.addActionListener(new ActionListener(){
             public void actionPerformed(ActionEvent e) {
                 setSize(Float.parseFloat(jSize.getText()));
+                setName(jName.getText());
                 setColor(selectedColor.getBackground());
                 display.repaint();
                 jd.dispose();
@@ -165,12 +169,25 @@ public class Ternary2dCurveObject implements Ternary2dObject{
  
     @Override
     public String toString() {
-        return source == null ? "Curve" : "Curve (" + source + ")";
+        return name == null ? "Curve" : "Curve (" + name + ")";
     }
 
-    /** Origin of the values, shown in the list of elements. */
-    public void setSource(String source){
-        this.source = source;
+    /** Name shown in the legend and in the list of elements; null or blank for none. */
+    public void setName(String name){
+        this.name = name == null || name.isBlank() ? null : name.trim();
+    }
+
+    @Override
+    public String getLegendText(){
+        return name == null ? "Curve" : name;
+    }
+
+    @Override
+    public void plotLegendSymbol(Graphics2D g2, Point2D p){
+        g2.setColor(color);
+        g2.setStroke(new BasicStroke(size));
+        g2.draw(PlotUtils.drawLine(new Point2D.Double(p.getX() - 8, p.getY()),
+                new Point2D.Double(p.getX() + 8, p.getY())));
     }
 
 

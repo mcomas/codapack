@@ -147,7 +147,7 @@ public class TernaryPlot2dDialogDataSet extends CoDaPackDialog{
         Ternary2dDataObject dataObject = new Ternary2dDataObject(display, new Matrix(data).transpose().getArray(), shape);
         dataObject.setShape(selectedShape.getShape());
         dataObject.setColor(selectedColor.getBackground());
-        dataObject.setSource(source);
+        dataObject.setName(source);
         window.addPlotObject(dataObject);
         setVisible(false);
     }

@@ -123,13 +123,17 @@ public class CenterConfidenceRegionPlotMenu extends AbstractMenuDialog{
                     else xdata = coda.Utils.reduceData(data, groups, gr);
 
                     double transData[][] = new Matrix(xdata).transpose().getArray();
-                    Ternary2dObject dataObject = new Ternary2dDataObject(display, transData);
+                    Ternary2dDataObject dataObject = new Ternary2dDataObject(display, transData);
+                    dataObject.setName(categories == null
+                            ? df.getName() + ": " + String.join(", ", selectedNames) : categories[gr]);
                     dataObject.setColor(new coda.plot.CoDaDisplayConfiguration().getColor("data",gr));
                     display.addCoDaObject(dataObject);
 
                     for(int i=0;i<confidence.length;i++){
-                        Ternary2dObject curveObject = new Ternary2dCurveObject(display,
+                        Ternary2dCurveObject curveObject = new Ternary2dCurveObject(display,
                                 PlotUtils.confidenceRegion2d(xdata, confidence[i]));
+                        curveObject.setName("Confidence region " + confidence[i]
+                                + (categories == null ? "" : " (" + categories[gr] + ")"));
                         curveObject.setColor(Color.red);//coda.plot.CoDaDisplayConfiguration.getColor("data",gr));
                         display.addCoDaObject(curveObject);
                     }

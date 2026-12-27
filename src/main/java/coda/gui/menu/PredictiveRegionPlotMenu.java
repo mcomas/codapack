@@ -101,13 +101,15 @@ public class PredictiveRegionPlotMenu extends AbstractMenuDialog{
                 Ternary2dObject gridObject = new Ternary2dGridObject(display, definedGrid);
                 display.addCoDaObject(gridObject);
                 double transData[][] = new Matrix(data).transpose().getArray();
-                Ternary2dObject dataObject = new Ternary2dDataObject(display, transData);
+                Ternary2dDataObject dataObject = new Ternary2dDataObject(display, transData);
+                dataObject.setName(df.getName() + ": " + String.join(", ", selectedNames));
                 dataObject.setColor(new Color(70, 70, 200));
                 display.addCoDaObject(dataObject);
 
                 for(int i=0;i<confidence.length;i++){
-                    Ternary2dObject curveObject = new Ternary2dCurveObject(display,
+                    Ternary2dCurveObject curveObject = new Ternary2dCurveObject(display,
                             PlotUtils.predictiveRegion2d(data, confidence[i]));
+                    curveObject.setName("Predictive region " + confidence[i]);
                     curveObject.setColor(Color.black);                    
                     display.addCoDaObject(curveObject);
                 }
