@@ -14,6 +14,8 @@ with text, dataframe, graph and new_data; optionally new_data2). Shared helpers
 come from the installed CoDaPack, not this folder. The R code button includes
 your method and its selected inputs, just as for installed methods.
 
+Plot dimensions are available in inches as `PLOT_WIDTH` and `PLOT_HEIGHT`.
+
 Use the same menu structure to add an item inside an existing submenu:
 
 ```yaml

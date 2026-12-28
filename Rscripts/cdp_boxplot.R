@@ -4,7 +4,7 @@ cdp_check = function(){
 cdp_analysis = function(){  
   ################ MAIN #################
   graphname = sprintf("%s.pdf", tempfile())
-  svg(filename = graphname, width = PLOT_WIDTH, height = PLOT_HEIGTH)
+  svg(filename = graphname, width = PLOT_WIDTH, height = PLOT_HEIGHT)
   vmeans = c()
   cmeans = palette()[3:2]
   if(exists("GROUP")){

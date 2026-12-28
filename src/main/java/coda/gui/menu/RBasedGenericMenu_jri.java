@@ -239,7 +239,7 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
             }
         }
         re.eval(String.format("PLOT_WIDTH = %d/72", PLOT_WIDTH));
-        re.eval(String.format("PLOT_HEIGTH = %d/72", PLOT_HEIGHT));
+        re.eval(String.format("PLOT_HEIGHT = %d/72", PLOT_HEIGHT));
     }
 
     // Runs off the event dispatch thread: it must not touch Swing components.

@@ -83,7 +83,7 @@ cdp_analysis = function(){
   text_output = gsub("[\u2018\u2019]", "'", text_output)
 
   graphname <- sprintf("%s.svg", tempfile())
-  svg(graphname, width = PLOT_WIDTH, height = PLOT_HEIGTH)
+  svg(graphname, width = PLOT_WIDTH, height = PLOT_HEIGHT)
   if(K == 2){
     oldpar <- par(oma=c(0,0,3,0), mfrow=c(2,2))
     plot(MODEL, sub.caption = sprintf("%s vs %s", categories[2], categories[1]))

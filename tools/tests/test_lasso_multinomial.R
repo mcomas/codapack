@@ -23,7 +23,7 @@ composition = exp(raw)
 colnames(composition) = paste0('part', 1:4)
 e$X = composition; e$GROUP = group
 e$V2 = 'Minimum CV error'; e$V3 = 3; e$V4 = TRUE
-e$PLOT_WIDTH = 8; e$PLOT_HEIGTH = 5
+e$PLOT_WIDTH = 8; e$PLOT_HEIGHT = 5
 check(is.null(e$cdp_check()), 'A valid categorical response was rejected')
 
 # Stable probabilities, including logits too large to exponentiate directly.

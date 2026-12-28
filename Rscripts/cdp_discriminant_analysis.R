@@ -71,7 +71,7 @@ cdp_analysis = function(){
   }
   
   graphname = sprintf("%s.pdf", tempfile())
-  svg(filename = graphname, width = PLOT_WIDTH, height = PLOT_HEIGTH)
+  svg(filename = graphname, width = PLOT_WIDTH, height = PLOT_HEIGHT)
   
   plot(lda1, dimen=1, type="both")
   dev.off()

@@ -370,7 +370,7 @@ cdp_multinomial_glmnet = function(CLR, y, categories, foldid){
 
 cdp_lasso_svg = function(draw){
   path = tempfile(fileext = '.svg')
-  grDevices::svg(path, width = PLOT_WIDTH, height = PLOT_HEIGTH)
+  grDevices::svg(path, width = PLOT_WIDTH, height = PLOT_HEIGHT)
   on.exit(grDevices::dev.off())
   draw()
   path
@@ -640,7 +640,7 @@ cdp_analysis = function(){
   }
 
   graphname <- sprintf("%s.svg", tempfile())
-  svg(graphname, width = PLOT_WIDTH, height = PLOT_HEIGTH)
+  svg(graphname, width = PLOT_WIDTH, height = PLOT_HEIGHT)
   oldpar <- par(mfrow = c(1, 2), mar = c(4.5, 4.5, 2, 1))
   loglambda = log(lambda)
   # Empty frame first, so that the reference lines are drawn under the paths

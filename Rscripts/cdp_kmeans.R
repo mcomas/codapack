@@ -44,7 +44,7 @@ cdp_analysis = function(){
   graphname = NULL
   if(V1 != V2){
     graphname = sprintf("%s.svg", tempfile())
-    svg(graphname, width = PLOT_WIDTH, height = PLOT_HEIGTH)
+    svg(graphname, width = PLOT_WIDTH, height = PLOT_HEIGHT)
     cpar = par(mfrow = c(1,2))
     plot(krange, v_silhouette, type="l", xlab='Number of clusters', ylab='Average Silhouette', frame=FALSE)
     plot(krange, v_calinski, type="l", xlab='Number of clusters', ylab='Calinski index', frame=FALSE)

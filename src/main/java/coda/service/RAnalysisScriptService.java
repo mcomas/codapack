@@ -35,7 +35,7 @@ public final class RAnalysisScriptService {
         }
 
         engine.eval(String.format("PLOT_WIDTH = %d/72", plotWidth));
-        engine.eval(String.format("PLOT_HEIGTH = %d/72", plotHeight));
+        engine.eval(String.format("PLOT_HEIGHT = %d/72", plotHeight));
         return null;
     }
 

@@ -22,7 +22,7 @@ cdp_analysis = function(){
 
   
   graphname = sprintf("%s.pdf", tempfile())
-  svg(graphname, width = PLOT_WIDTH, height = PLOT_HEIGTH)
+  svg(graphname, width = PLOT_WIDTH, height = PLOT_HEIGHT)
   if(V1 == 'parts'){
     barplot(M, beside=TRUE, col=1:nlevels(Y), ylim = range(M) * c(1.2,1.35), ylab = YLAB)
     legend('top', levels(Y), horiz = TRUE, bty = 'n', fill = 1:nlevels(Y))

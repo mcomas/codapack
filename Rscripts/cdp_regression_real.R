@@ -92,7 +92,7 @@ cdp_analysis = function(){
   for(i in seq_along(graphnames)){
     str_frm_sub = sprintf("%s ~ %s", colnames(Y)[i], str_x)
     LM_sub = eval(parse(text = sprintf("lm(%s, .)", str_frm_sub)))
-    svg(graphnames[i], width = PLOT_WIDTH, height = PLOT_HEIGTH)
+    svg(graphnames[i], width = PLOT_WIDTH, height = PLOT_HEIGHT)
     oldpar <- par(oma=c(0,0,3,0), mfrow=c(2,2))
     plot(LM_sub,sub.caption=deparse(as.formula(LM_sub)))  # Plot the model information
     par(oldpar)

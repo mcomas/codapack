@@ -9,7 +9,7 @@ cdp_analysis = function(){
   # save.image('Rscripts/cdp_scatterplot.RData')
   ################# MAIN #################
   graphname = sprintf("%s.pdf", tempfile())
-  svg(filename = graphname, width = PLOT_WIDTH, height = PLOT_HEIGTH)
+  svg(filename = graphname, width = PLOT_WIDTH, height = PLOT_HEIGHT)
   
   if(exists("GROUP")){
     iGROUP = as.integer(factor(GROUP))

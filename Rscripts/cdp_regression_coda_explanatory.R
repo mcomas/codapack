@@ -30,7 +30,7 @@ cdp_analysis = function(){
   
   
   graphname <- sprintf("%s.svg", tempfile())
-  svg(graphname, width = PLOT_WIDTH, height = PLOT_HEIGTH)
+  svg(graphname, width = PLOT_WIDTH, height = PLOT_HEIGHT)
   oldpar <- par(oma=c(0,0,3,0), mfrow=c(2,2))
   plot(LM,sub.caption=deparse(as.formula(LM)))  # Plot the model information
   par(oldpar)

@@ -19,7 +19,7 @@ cdp_analysis = function(){
   graphname = NULL
   if(V4){
     graphname <- sprintf("%s.svg", tempfile())
-    svg(graphname, width = PLOT_WIDTH, height = PLOT_HEIGTH)
+    svg(graphname, width = PLOT_WIDTH, height = PLOT_HEIGHT)
     sortida <- capture.output(zPat <- zCompositions::zPatterns(X,label=suppressWarnings(as.numeric(V5)),show.means=V1,bar.labels=V2))
     dev.off()
   }else{

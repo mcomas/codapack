@@ -50,11 +50,11 @@ if(exists("GROUP")){
 }
 graphname = c()
 graphname = sprintf("%s.pdf", tempfile())
-svg(filename = graphname, width = PLOT_WIDTH, height = PLOT_HEIGTH)
+svg(filename = graphname, width = PLOT_WIDTH, height = PLOT_HEIGHT)
 plot(p)
 dev.off()
 
-# ggsave(graphname, plot = p, width = PLOT_WIDTH, height = PLOT_HEIGTH)
+# ggsave(graphname, plot = p, width = PLOT_WIDTH, height = PLOT_HEIGHT)
 # save.image('Rscripts/cdp_boxplot.RData')
 # Output
 cdp_res = list(
