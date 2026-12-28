@@ -45,6 +45,7 @@ public class CLRPlotMenu extends AbstractMenuDialog{
 
     public CLRPlotMenu(final CoDaPackMain mainApp){
         super(mainApp, "CLR Plot Menu", new DataSelector1to1(mainApp.getActiveDataFrame(), true));
+        setHelpMenuConfiguration("Graphs.CLR Plot.yaml", "CLR Plot Help Menu");
     }
     @Override
     public void acceptButtonActionPerformed() {

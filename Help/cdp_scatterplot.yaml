@@ -1,6 +1,19 @@
 ---
 name: 'Graphs.Scatterplot 2D/3D Help Menu'
-description: 'This feature displays an scatterplot of two or three variables. It uses R functions $\mathbf{plot}$ for 2D plots and $\mathbf{scatterplot3D}$ from package $\mathbf{scatterplot3D}$ for 3D plots.'
+description: >-
+  Plot two selected numeric variables in a scatterplot. With more than two variables, produce a
+  matrix of pairwise scatterplots, not a three-dimensional plot. A categorical grouping variable
+  optionally colors the observations and adds a group legend.
 options:
+  - Selected variables: >-
+      Select at least two numeric variables, in plotting order.
+  - Group: >-
+      Optionally select a categorical variable to color observations by group.
+  - Set same scale: >-
+      Use a unit aspect ratio so equal numeric distances have the same physical length on both axes.
+      Unchecked by default.
+  - Variable selector: >-
+      Move variables into or out of the selected list with &gt; and &lt;. Drag selected names to change
+      their order. Reset clears the selection; in two-selector dialogs choose explanatory and
+      response variables in their respective lists.
 references: 'https://www.rdocumentation.org/packages/graphics/versions/3.6.1/topics/plot. https://www.rdocumentation.org/packages/scatterplot3d/versions/0.3-41/topics/scatterplot3d.'
-

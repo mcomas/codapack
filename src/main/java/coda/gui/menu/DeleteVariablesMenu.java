@@ -100,7 +100,7 @@ public class DeleteVariablesMenu extends JDialog{
                 JDialog dialog = new JDialog();
                 HelpMenu menu;
                 try {
-                    menu = new HelpMenu(yamlUrl,helpTitle);
+                    menu = new HelpMenu(java.nio.file.Path.of(CoDaPackConf.helpPath, yamlUrl).toString(), helpTitle);
                     dialog.add(menu);
                     dialog.setSize(650, 500);
                     dialog.setTitle(helpTitle);

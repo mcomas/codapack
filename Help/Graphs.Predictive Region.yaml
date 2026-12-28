@@ -1,8 +1,41 @@
 ---
 name: 'Graphs.Ternary Predictive Region Help Menu'
-description: 'This feature displays a ternary diagram of three selected parts with the predictive(s) region(s) of $1-\alpha$ according to the additive logistic Normal Distribution. Once the graph is produced it is possible to center de data into the ternary diagram and to draw a grid. Also by means of two buttons is possible to interchange the parts of the vertices of the ternary. To perform a zoom in a graph it is possible to use the slider scroll at the bottom of the graph or just using the scroll wheel of the mouse. Holding the left mouse button and moving it the graph moves inside the windows. Furthermore, the graphs can be saved by means of snapshots of what windows have each moment. This can be done with the menu $\textbf{File-Save As}$. The same menu $\textbf{File}$ includes a submenu $\textbf{Configuration}$ that allows to customize the elements of the graph like lines and labels by means of changing size and colors. The menu $\textbf{Edit}$ allows to put observation (submenu $\textbf{Add data set}$), straight coda lines (submenu $\textbf{Add coda straight lines}$) and curves (submenu $\textbf{Add curve}$).'
+description: >-
+  Display observations and predictive regions for a three-part composition under the additive
+  logistic normal model. Prediction levels describe coverage for observations, rather than
+  uncertainty in the population center. The graph provides the controls listed below.
 options:
-  - Predicion level: 'definition of $1-\alpha$. It is possible to give more than one value, in this case separated by blank spaces. The deffault value is $0.90$ $0.95$ $0.99$.'
+  - Selected variables: >-
+      Select exactly three strictly positive numeric parts. The region is fitted to the pooled
+      observations; the group selector does not fit separate regions by group.
+  - Predictive level: >-
+      Enter probabilities strictly between 0 and 1 separated by single spaces (default 0.90 0.95
+      0.99). One region is drawn for each level. Smaller regions are darker and larger regions
+      lighter.
+  - Grid: >-
+      Show or hide the ternary grid.
+  - Centered: >-
+      Toggle centering using the reference center supplied by the plot.
+  - Legend: >-
+      Show or hide the legend. It is hidden initially. Names come from the plotted elements and can
+      be edited in Edit > Elements.
+  - Vertex controls: >-
+      Use the inversion and rotation buttons to exchange the parts assigned to the triangle vertices.
+  - Edit > Add data set: >-
+      Add observations from a currently open table or enter values manually. Select three parts in
+      vertex order and configure the data-set appearance.
+  - Edit > Add coda straight lines: >-
+      Add compositional straight lines from manually entered data or from an open table.
+  - Edit > Add curve: >-
+      Add a curve from manually entered points or from an open table.
+  - Edit > Elements: >-
+      Select a plotted element to edit its name and appearance; use its contextual Delete action to
+      remove it. Element names are used in the legend.
+  - Navigation and export: >-
+      Use the mouse wheel or zoom slider to zoom and drag to pan. File > Save As exports the current
+      view; File > Configuration adjusts display settings.
+  - Variable selector: >-
+      Move variables into or out of the selected list with &gt; and &lt;. Drag selected names to change
+      their order. Reset clears the selection; in two-selector dialogs choose explanatory and
+      response variables in their respective lists.
 references: 'Aitchison, J. (1986). The Statistical Analysis of Compositional Data. Monographs on Statistics and Applied Probability. Chapman & Hall Ltd., London (UK). (Reprinted in 2003 with additional material by The Blackburn Press). 416 p.'
-
-

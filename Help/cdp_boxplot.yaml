@@ -1,5 +1,21 @@
 ---
 name: 'Graphs.Boxplot Help Menu'
-description: 'This feature draws a Boxplot of each of the selected parts. If a categorical variable is selected for each part and group a boxplot is drawn. If selected it also draws the geometric or arithmetic mean as a red point.'
+description: >-
+  Draw boxplots for the selected numeric variables. If a grouping variable is selected, draw
+  separate boxes by group for each variable. Geometric and arithmetic means are independent optional
+  overlays; either, both or neither can be displayed.
 options:
-  - Draw mean: 'geometric (default) / arithmetic / none.'
+  - Selected variables: >-
+      Select one or more numeric variables to plot.
+  - Group: >-
+      Optionally select a categorical variable for separate boxes by group.
+  - Add geometric mean: >-
+      Overlay geometric means as colored square markers. Unchecked by default; use positive values
+      for meaningful geometric means.
+  - Add arithmetic mean: >-
+      Overlay arithmetic means as colored square markers. Unchecked by default. Both mean options
+      can be checked together.
+  - Variable selector: >-
+      Move variables into or out of the selected list with &gt; and &lt;. Drag selected names to change
+      their order. Reset clears the selection; in two-selector dialogs choose explanatory and
+      response variables in their respective lists.

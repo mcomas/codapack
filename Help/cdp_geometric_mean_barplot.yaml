@@ -1,5 +1,24 @@
 ---
 name: 'Graphs.Geometric Mean Barplot Help Menu'
-description: 'This feature performs a Geometrical mean Barplot of a selected group of parts according to a categorical variable.'
-references: "Martín-Fernández, Josep Antoni; Daunis-i-Estadella, Josep; Mateu-Figueras, Glòria. On the interpretation of differences between groups for compositional data. SORT : statistics and operations research transactions, 2015, vol. 39, n�m. 2, p. 231-252."
-
+description: >-
+  Compare each group with the overall composition using differences of log geometric means. Select
+  positive compositional parts and a categorical grouping variable. Choose how bars are arranged and
+  whether comparisons use the CLR scale.
+references: "Martín-Fernández, Josep Antoni; Daunis-i-Estadella, Josep; Mateu-Figueras, Glòria. On the interpretation of differences between groups for compositional data. SORT : statistics and operations research transactions, 2015, vol. 39, núm. 2, p. 231-252."
+options:
+  - Selected variables: >-
+      Select at least two strictly positive numeric parts, in the order to use in the analysis.
+  - Group: >-
+      Select the categorical variable that defines the groups of observations. A grouping variable
+      is required.
+  - Arranged by: >-
+      parts (default) groups bars by part and colors them by group; groups groups bars by group and
+      colors them by part.
+  - CLR comparison scale: >-
+      Unchecked by default: compare group and overall geometric means on the log scale after closing
+      each observation. Check to compare group and overall means of CLR coordinates. Zero denotes
+      the overall reference in either scale.
+  - Variable selector: >-
+      Move variables into or out of the selected list with &gt; and &lt;. Drag selected names to change
+      their order. Reset clears the selection; in two-selector dialogs choose explanatory and
+      response variables in their respective lists.

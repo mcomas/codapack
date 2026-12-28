@@ -1,3 +1,9 @@
 ---
 name: 'Data.Add Numerical Variables Help Menu'
 description: 'This feature imports data directly to the data set by a simple copy-paste action. Be aware that a valid variable name consists of letters, numbers and the dot or underline characters. The variable name must start with a letter or the dot not followed by a number.'
+options:
+  - Variable names: >-
+      Enter one valid, unused name per new numeric column, in the same order as the pasted data.
+  - Data: >-
+      Paste the numeric data into the text area, with observations on separate lines and columns in
+      the same order as Variable names. Press Accept to add them to the active table.

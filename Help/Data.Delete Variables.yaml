@@ -1,3 +1,7 @@
 ---
 name: 'Data.Delete Variables Help Menu'
 description: 'This feature deletes the selected variables from the Workspace.'
+options:
+  - Selected variables: >-
+      Select the columns to delete from the active table and press Accept. The remaining columns and
+      other tables are retained.

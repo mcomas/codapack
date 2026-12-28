@@ -2,8 +2,20 @@
 name: 'Data.Operations.Perturbation Help Menu'
 description: 'With this feature a vector perturbs the data. The output is a matrix of $D$-part compositions $\mathbf{y} = \mathbf{p} \oplus \mathbf{x} = \mathcal{C} \left[p_1 x_1, p_2 x_2, \ldots, p_D x_D \right]$, where $\mathcal{C}$ stands for the closure operation, and $\mathbf{p}$ is a given $D$-part composition.'
 options:
-  - Perturbation: 'the vector $\mathbf{p}$, which has to be the same length as the compositions $\mathbf{x}$. Components must be separated with blank space.'
-  - Closure Result: 'if activated, the data is closed to a constant.'
-  - Closure to: 'Constant of closure, by default $1.0$. Only if Closure Result is activated.'
+  - Selected variables: >-
+      Select the numeric compositional parts to transform. The result is added as new columns; the
+      original variables are retained.
+  - Perturbation: >-
+      Enter one multiplier per selected part, separated by spaces and in selection order. Each part
+      is multiplied by its corresponding value.
+  - Closure result: >-
+      Checked by default. Close the transformed observations to the constant in the adjacent field.
+      Uncheck to leave the products or powers unclosed.
+  - Closure constant: >-
+      Adjacent numeric field, enabled when Closure result is checked. It starts with the closure
+      value from application preferences (normally 1.0).
+  - Variable selector: >-
+      Move variables into or out of the selected list with &gt; and &lt;. Drag selected names to change
+      their order. Reset clears the selection; in two-selector dialogs choose explanatory and
+      response variables in their respective lists.
 references: 'Aitchison, J. (1986). The Statistical Analysis of Compositional Data. Monographs on Statistics and Applied Probability. Chapman & Hall Ltd., London (UK). (Reprinted in 2003 with additional material by The Blackburn Press). 416 p.'
-

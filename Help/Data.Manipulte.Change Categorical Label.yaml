@@ -1,3 +1,14 @@
 ---
 name: Data.Manipulte.Change Categorical Label Help Menu
 description: This changes the values selected of one categorical variable. More than one value can be changed each time.
+options:
+  - Selected variables: >-
+      Select exactly one categorical variable and press Accept.
+  - Categories: >-
+      Select the category labels to change in the next dialog.
+  - Enter label to replace: >-
+      Enter the new label for each selected category. Changes update the categorical variable in place.
+  - Variable selector: >-
+      Move variables into or out of the selected list with &gt; and &lt;. Drag selected names to change
+      their order. Reset clears the selection; in two-selector dialogs choose explanatory and
+      response variables in their respective lists.

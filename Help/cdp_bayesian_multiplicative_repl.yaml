@@ -2,6 +2,18 @@
 name: 'Irregular data.Bayesian-multiplicative zero replacement Help Menu'
 description: 'This function implements methods for imputing zeros in compositional count data sets based on a Bayesian-multiplicative replacement. It uses R function $\textbf{cmultRepl}$ from package $\textbf{zCompositions}$. Data must be given as counts and not as a closed composition. Detection limits are not needed.'
 options:
-  - method: 'Geometric Bayesian multiplicative (GBM, default); square root BM (SQ); BayesLaplace BM (BL); count zero multiplicative (CZM).'
-  - output: 'Output format: imputed proportions (prop, default) or pseudo-counts (p-counts).'
+  - Selected variables: >-
+      Select compositional count variables, including their zeros. Supply counts rather than closed
+      proportions; detection limits are not required.
+  - Method: >-
+      GBM (default): geometric Bayesian multiplicative replacement. SQ: square-root Bayesian
+      multiplicative replacement. BL: Bayes-Laplace replacement. CZM: count zero multiplicative
+      replacement.
+  - Output: >-
+      p-counts (the menu default) returns pseudo-counts; prop returns imputed proportions. Results
+      are added as new variables.
+  - Variable selector: >-
+      Move variables into or out of the selected list with &gt; and &lt;. Drag selected names to change
+      their order. Reset clears the selection; in two-selector dialogs choose explanatory and
+      response variables in their respective lists.
 references: 'Palarea-Albaladejo J. and Martin-Fernandez JA. zCompositions -- R package for multivariate imputation of left-censored data under a compositional approach. Chemometrics and Intelligence Laboratory Systems 2015. https://www.rdocumentation.org/packages/zCompositions/versions/1.3.2-1/topics/cmultRepl.'

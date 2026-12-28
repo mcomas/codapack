@@ -1,6 +1,17 @@
 ---
 name: 'Statistics.Univariate Classical Tests Help Menu'
-description: 'This function alows the user to perform a test for normality of a single variable.'
-options: 
-  - Normality test: 'Shapiro-Wilks test (default, uses R function $\textbf{shapiro.test}$) or Kolmogorov-Smirnov (default, uses R function $\textbf{ks.test}$)'
+description: >-
+  Test normality separately for each selected numeric variable and print the test statistic and
+  p-value. Choose the method in the dialog; the default is Shapiro-Wilk.
+options:
+  - Selected variables: >-
+      Select numeric variables; the chosen normality test is applied separately to each column.
+  - Method: >-
+      Shapiro-Wilk (default) uses shapiro.test. Kolmogorov-Smirnov uses ks.test against a normal
+      distribution whose mean and standard deviation are estimated from that column. Its usual
+      p-value does not account for that estimation, so interpret it cautiously.
+  - Variable selector: >-
+      Move variables into or out of the selected list with &gt; and &lt;. Drag selected names to change
+      their order. Reset clears the selection; in two-selector dialogs choose explanatory and
+      response variables in their respective lists.
 references: 'https://www.rdocumentation.org/packages/stats/versions/3.6.1/topics/shapiro.test. https://www.rdocumentation.org/packages/stats/versions/3.6.1/topics/ks.test'

@@ -1,3 +1,10 @@
 ---
 name: 'Data.Manipulte.Numeric to Categorical Help Menu'
-description: 'This feature transforms the selected variables coded with a string into a numerical ones, and overwrites the result on the same variables.'
+description: >-
+  Convert selected numeric columns to categorical text in place. Numeric values become text labels;
+  this does not discretize or bin values. Use Discretize/Segment Variable to create intervals
+  instead.
+options:
+  - Selected variables: >-
+      Select the columns to convert and press Accept. Existing columns are overwritten with their
+      text representation.

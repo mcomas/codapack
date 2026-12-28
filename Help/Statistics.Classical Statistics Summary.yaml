@@ -1,10 +1,23 @@
 ---
 name: 'Statistics.Classical Statistics Summary Help Menu'
 description: 'This menu produces an standard descriptive statistics, including mean (arithmetic), percentiles, standard deviation, correlation matrix and covariance matrix.'
-options: 
-  - Mean: 'Displays the Arithmetic Mean.'
-  - Percentile: 'Displays the Percentiles. If activated percentiles must be separates by blank spaces.'
-  - Standard Deviation: 'Displays the Standard deviation.'
-  - Correlation Matrix: 'Displays the Correlation matrix.'
-  - Covariance Matrix: 'Displays the Covariance matrix.'
-
+options:
+  - Selected variables: >-
+      Select the numeric variables to summarize.
+  - Group: >-
+      Optionally select a categorical variable to produce separate summaries by group.
+  - Mean: >-
+      Print the arithmetic mean of each variable. Checked by default.
+  - Percentile: >-
+      Print the requested percentiles. Checked by default; enter integer percentages from 0 to 100
+      separated by single spaces in the adjacent field (default 0 25 50 75 100).
+  - Standard Deviation: >-
+      Print the standard deviation of each variable. Checked by default.
+  - Correlation Matrix: >-
+      Print the correlation matrix. Checked by default.
+  - Covariance Matrix: >-
+      Print the covariance matrix. Unchecked by default.
+  - Variable selector: >-
+      Move variables into or out of the selected list with &gt; and &lt;. Drag selected names to change
+      their order. Reset clears the selection; in two-selector dialogs choose explanatory and
+      response variables in their respective lists.

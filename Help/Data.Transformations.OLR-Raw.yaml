@@ -1,46 +1,27 @@
 ---
 name: 'Data.Transformations.OLR-Raw Help Menu'
-description: |
-  With this feature the data is transformed from real space to the simplex applying the inverse orthogonal logratio transformation \(olr^{-1}\), by the sequential binary partition that has been used to perform the OLR transformation.
-
-  The $olr^{-1}$ transformation consists of:
-
-  $$
-  \mathbf{x} = olr^{-1}(\mathbf{y}) = \left(x_1, x_2, \ldots, x_D \right) \in \mathcal{S}^D
-  $$
-
-  where
-
-  $$
-  \left[x_1, x_2, \ldots, x_D\right] = \mathcal{C} \exp \left[z_1, z_2, \ldots, z_D\right],
-  $$
-
-  $$
-  z_j = \sum_{j=1}^{D-1} \psi_{ij} y_i
-  $$
-
-  and \(\mathcal{C}\) stands for the closure operation:
-
-  $$
-  \mathcal{C} \left[z_1, z_2, \ldots, z_D\right] =
-  \left[ \frac{z_1}{\sum_{j=1}^D z_j}, \frac{z_2}{\sum_{j=1}^D z_j}, \ldots, \frac{z_D}{\sum_{j=1}^D z_j} \right]
-  $$
-
-  CoDaPack includes two different ways to define a partition:
-  1) The default partition, and
-  2) By means of pasting (or writing) a matrix of \(+1\), \(-1\) and \(0\) that defines the partition.
+description: >-
+  Transform D-1 OLR coordinates back to a D-part composition closed to sum 1. Use the same
+  sequential binary partition and coordinate order as in the forward transformation. The routine
+  computes closure(exp(sum_i psi_ij y_i)) for each reconstructed part j, where psi is the
+  orthonormal basis determined by the partition. Reconstructed parts are added as inv.olr.1,
+  inv.olr.2, ...; original coordinates are retained.
 options:
-  - Default partition: |
-      The default partition is defined by the Haar basis. It consists in separating, at each step, the parts approximately in the middle. For example:
-
-      $$
-      \begin{array}{ccc}
-      1 & 1 & -1 \\
-      1 & -1 & 0
-      \end{array}
-      $$
-
-      shows the corresponding \(+1\), \(-1\) and \(0\) codification of the default 3-part composition.
+  - Selected variables: >-
+      Select D-1 numeric OLR coordinates, in their original order. The routine adds D reconstructed
+      parts closed to sum 1.
+  - Defined partition: >-
+      Paste or edit the same partition that produced the coordinates: D-1 rows by D columns using 1,
+      -1 and 0. Each row corresponds to one selected coordinate.
+  - Default Partition: >-
+      Fill the text area with the default Haar partition for D parts. Use this only if the
+      coordinates were generated with that partition; this inverse-transform dialog has no manual
+      partition-builder button.
+  - Variable selector: >-
+      Move variables into or out of the selected list with &gt; and &lt;. Drag selected names to change
+      their order. Reset clears the selection; in two-selector dialogs choose explanatory and
+      response variables in their respective lists.
 references: >
   Egozcue, J. J. and V. Pawlowsky-Glahn (2005). Groups of parts and their balances in compositional data analysis. Mathematical Geology 37 (7), 795–828.
-  Egozcue, J. J., V. Pawlowsky-Glahn, G. Mateu-Figueras, and C. Barcelo-Vidal (2003). Isometric logratio transformations for compositional data analysis. Mathematical Geology 35 (3), 279–300.
+  Egozcue, J. J., V. Pawlowsky-Glahn, G. Mateu-Figueras, and C. Barcelo-Vidal (2003). Isometric
+  logratio transformations for compositional data analysis. Mathematical Geology 35 (3), 279–300.

@@ -1,3 +1,13 @@
 ---
 name: Data.Filters.Categorical Filter Help Menu
 description: This feature filters the observations with the same value on the selected categorical variable. More than 1 value of the variable can be selected.
+options:
+  - Selected variables: >-
+      Select exactly one categorical variable and press Accept.
+  - Categories: >-
+      In the next dialog, select one or more category labels to retain and press Accept. A new
+      filtered table contains the matching observations and all original columns.
+  - Variable selector: >-
+      Move variables into or out of the selected list with &gt; and &lt;. Drag selected names to change
+      their order. Reset clears the selection; in two-selector dialogs choose explanatory and
+      response variables in their respective lists.

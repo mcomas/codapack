@@ -1,3 +1,20 @@
 ---
 name: 'Data.Filters.Advanced Filter Help Menu'
-description: 'This feature returns subsets the whole data set which meet conditions over the selected varables. The expression of filter must be expressed on R synthax. It uses R function $\mathbf{subset}$.'
+description: >-
+  Create a filtered copy of the active table using an R logical expression over selected numeric
+  variables. Accept opens the expression and table-name dialog; the original table is retained.
+options:
+  - Selected variables: >-
+      Select the numeric variables used in the filter. They are exposed to the expression as x1, x2,
+      ... in selection order.
+  - Enter expression: >-
+      After Accept, enter an R logical expression, for example x1 > 0 & x2 &lt; 10. Rows for which the
+      expression is FALSE are removed from the copy. Use a logical result with one value per
+      observation and explicitly handle missing values, for example !is.na(x1) & x1 > 0.
+  - New table name: >-
+      Name the filtered copy. The copy contains all original columns, not just the variables
+      selected for the expression.
+  - Variable selector: >-
+      Move variables into or out of the selected list with &gt; and &lt;. Drag selected names to change
+      their order. Reset clears the selection; in two-selector dialogs choose explanatory and
+      response variables in their respective lists.

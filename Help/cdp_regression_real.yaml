@@ -1,7 +1,26 @@
 ---
 name: 'Statistics.Multivariate Analysis.Regression.X Real Y Real Help Menu'
-description: 'This feature fits a classical multiple linear regression (least squares) of one real response variable on the selected real explanatory variables. The output includes the summary of the fitted model (coefficients, standard errors, t-tests, R-squared and F-test) and the standard diagnostic plots of the model (residuals vs fitted, normal Q-Q, scale-location and residuals vs leverage).'
+description: >-
+  Fit a least-squares linear regression of the selected numeric responses on numeric explanatory
+  variables. The response selector permits one or more variables. The output includes coefficients,
+  standard errors, tests, R-squared and diagnostic plots for each response, with an overall
+  comparison for multiple responses.
 options:
-  - Residuals: 'If checked, this routine returns the residuals of the regression as a new variable.'
-  - Fitted Values: 'If checked, this routine returns the fitted values of the regression as a new variable.'
-  - Predict new data: 'Optionally, select a table with the same explanatory variables to obtain the predicted response for new observations.'
+  - Explanatory variables: >-
+      Select numeric predictors in the order to use in the model.
+  - Response variable: >-
+      Select one or more numeric response variables.
+  - Residuals: >-
+      Add one residual column per response to the active table. Unchecked by default.
+  - Fitted values: >-
+      Add one fitted-value column per response to the active table. Unchecked by default.
+  - Predict new data: >-
+      Optionally select another open table. Its numeric columns must contain exactly the explanatory
+      variables, in the same order as the training selection; other numeric columns are also passed
+      to the model, so prepare a table containing only the required predictors. Predictions are
+      added to that table. Select no table and press Accept to clear a previous prediction-table
+      selection.
+  - Variable selector: >-
+      Move variables into or out of the selected list with &gt; and &lt;. Drag selected names to change
+      their order. Reset clears the selection; in two-selector dialogs choose explanatory and
+      response variables in their respective lists.

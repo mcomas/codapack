@@ -2,6 +2,17 @@
 name: 'Statistics.Compositional Data.Principal Balances Help Menu'
 description: 'This feature computes principal balances from the selected compositional parts using different methods.'
 options:
-  - Method: 'Choose the method to compute principal balances. Options include: Exact (diagonalizes the log-ratio variance matrix), Constrained (approximates principal components under compositional constraints), and Cluster (uses Ward’s hierarchical clustering).'
-  - Include balances in dataset: 'If checked, the resulting principal balances will be added as new columns to the current dataset.'
+  - Selected variables: >-
+      Select at least two strictly positive numeric parts, in the order to use in the analysis.
+  - Method: >-
+      Exact (default) searches principal balances and is limited to 15 parts. Constrained and
+      Cluster are alternative approximations implemented by coda.base::pb_basis; use these for
+      larger compositions.
+  - Add Balances: >-
+      Checked by default. Add the computed coordinates as pb.1, pb.2, ... in the active table. The
+      sequential binary partition is printed whether or not this option is checked.
+  - Variable selector: >-
+      Move variables into or out of the selected list with &gt; and &lt;. Drag selected names to change
+      their order. Reset clears the selection; in two-selector dialogs choose explanatory and
+      response variables in their respective lists.
 references: 'Martín-Fernández, J.A., Pawlowsky-Glahn, V., Egozcue, J.J. et al. Advances in Principal Balances for Compositional Data. Math Geosci 50, 273–298 (2018). https://doi.org/10.1007/s11004-017-9712-z'

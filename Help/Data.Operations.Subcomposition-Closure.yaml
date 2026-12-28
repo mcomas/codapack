@@ -2,5 +2,14 @@
 name: 'Data.Operations.Subcomposition/Closure Help Menu'
 description: 'With this feature the data is closed, i.e. data are converted into parts of some whole summing to a given constant, $\mathbf{Y} = \mathcal{C}(\mathbf{X})\,.$ If $S$ parts, $S < D \,,$ are selected, a subcomposition with $S$-parts is obtained.'
 options:
-  - Closure: 'Whole summing constant is, by default $1.0$.'
+  - Selected variables: >-
+      Select all parts to close the whole composition, or a subset to obtain a closed
+      subcomposition. New variables are added; originals are retained.
+  - Closure: >-
+      Required sum of the selected parts after closure. It starts with the closure value from
+      application preferences (normally 1.0).
+  - Variable selector: >-
+      Move variables into or out of the selected list with &gt; and &lt;. Drag selected names to change
+      their order. Reset clears the selection; in two-selector dialogs choose explanatory and
+      response variables in their respective lists.
 references: 'Aitchison, J. (1986). The Statistical Analysis of Compositional Data. Monographs on Statistics and Applied Probability. Chapman & Hall Ltd., London (UK). (Reprinted in 2003 with additional material by The Blackburn Press). 416 p.'

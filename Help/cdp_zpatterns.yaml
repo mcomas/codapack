@@ -2,9 +2,23 @@
 name: Irregular data.Zpatterns Help Menu
 description: This function summarises the patterns of zero and/or missing values in a data set and returns a vector of pattern numbers.
 options:
-  - Show means: Logical value indicating if mean values by pattern are shown on the graphical summary
-  - Show percentages: Logical value indicating if labels showing percentages must be added to the margin barplots
-  - Label: Value of reference to summarise the patterns (default = 0)
+  - Selected variables: >-
+      Select the numeric parts whose zero or missing-value patterns should be compared.
+  - Show means: >-
+      Show mean values by pattern in the graphical summary. Unchecked by default.
+  - Show percentages: >-
+      Label the marginal barplots with percentages. Unchecked by default.
+  - Add Pattern: >-
+      Add the pattern identifier as Patt.ID in the active table. Checked by default.
+  - Plot Pattern: >-
+      Produce the graphical summary. Checked by default; uncheck to obtain the textual summary and
+      optional pattern identifiers without a plot.
+  - Label: >-
+      Choose 0 (default) to identify zero patterns, or NA to identify missing-value patterns.
+  - Variable selector: >-
+      Move variables into or out of the selected list with &gt; and &lt;. Drag selected names to change
+      their order. Reset clears the selection; in two-selector dialogs choose explanatory and
+      response variables in their respective lists.
 references: Palarea-Albaladejo J. and Martin-Fernandez JA. zCompositions -- R package for multivariate imputation of left-censored data under a compositional approach. Chemometrics and Intelligence Laboratory Systems 2015.
 links:
   - link1: https://www.rdocumentation.org/packages/zCompositions/versions/1.3.2-1/topics/zPatterns

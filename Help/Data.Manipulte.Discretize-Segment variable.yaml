@@ -1,4 +1,26 @@
 ---
 name: Data.Manipulte.Discretize/Segment variable Help Menu
-description: 'This function implements several basic unsupervised methods to convert a continuous variable into a categorical variable (factor) using different binning strategies. For convenience, a whole data.frame can be discretized (i.e., all numeric columns are discretized). It uses R function $\mathbf{discretize}$ from package $\mathbf{arules}$.'
+description: >-
+  Discretize one numeric variable into categorical intervals using equal widths, quantiles, K-means
+  or explicit cut points. The implementation uses R cut, with cut points constructed by the chosen
+  method. Repeated quantiles or other unsuitable cut points can make a discretization invalid.
 references: https://www.rdocumentation.org/packages/arules/versions/1.6-3/topics/discretize
+options:
+  - Selected variables: >-
+      Select exactly one numeric variable. The result is a new categorical column named
+      d_&lt;variable&gt;; the original variable is retained.
+  - Method: >-
+      interval (default) uses equal-width intervals; frequency uses empirical quantiles for
+      approximately equal frequencies; cluster defines cut points midway between sorted K-means
+      centers; fixed asks you to enter the internal cut points.
+  - "# levels": >-
+      Requested number of categories (default 3). For fixed, enter one fewer internal cut points
+      than levels in the subsequent Set breaks values dialog. The observed minimum and maximum are
+      included automatically.
+  - Add group names: >-
+      Unchecked by default: use interval labels. Check to enter a label for each category in the
+      subsequent Set name groups dialog.
+  - Variable selector: >-
+      Move variables into or out of the selected list with &gt; and &lt;. Drag selected names to change
+      their order. Reset clears the selection; in two-selector dialogs choose explanatory and
+      response variables in their respective lists.

@@ -1,0 +1,19 @@
+---
+name: Graphs.CLR Plot Help Menu
+description: >-
+  Transform the selected parts to centered log-ratio coordinates and plot them
+  in two or three dimensions. The CLR is computed using only the selected parts.
+options:
+  - Selected variables: >-
+      Select exactly two or three strictly positive numeric parts, in plotting order. Complete
+      positive observations are used. This dialog has no additional analysis controls.
+  - Group: >-
+      Optionally select a categorical variable to color observations by group.
+  - Plot controls: >-
+      Use the wheel or zoom slider to zoom. In three dimensions drag to rotate and Alt-drag to move;
+      in two dimensions drag to move. File > Save As exports the view and File > Configuration
+      changes its appearance. The Data menu configures observation labels.
+  - Variable selector: >-
+      Move variables into or out of the selected list with &gt; and &lt;. Drag selected names to change
+      their order. Reset clears the selection; in two-selector dialogs choose explanatory and
+      response variables in their respective lists.

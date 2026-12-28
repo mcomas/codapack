@@ -1,3 +1,8 @@
 ---
 name: 'Data.Manipulte.Categorical to Numeric Help Menu'
 description: 'This feature transforms the selected variables coded with a string into a numerical ones, and overwrites the result on the same variables.'
+options:
+  - Selected variables: >-
+      Select the columns to convert and press Accept. Text labels must be valid numeric values;
+      category names are not automatically assigned integer codes. Existing columns are converted in
+      place.

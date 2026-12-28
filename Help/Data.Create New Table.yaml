@@ -1,3 +1,14 @@
 ---
 name: 'Data.Create New Table Help Menu'
 description: 'This feature creates a new empty table. Be aware that a valid variable name consists of letters, numbers and the dot or underline characters. The variable name must start with a letter or the dot not followed by a number.'
+options:
+  - Number of columns: >-
+      Number of variables in the new table.
+  - Number of rows: >-
+      Total number of grid rows, including the first row reserved for variable names.
+      For N observations, request N+1 rows. Accept opens the editable grid.
+  - Use first row to set variable names: >-
+      Enter the variable names in the first grid row; enter or paste observations in the rows below.
+      You can paste a rectangle copied from a spreadsheet.
+  - Enter the name for the new table: >-
+      Name the table when accepting the grid; it is added to the workspace.
