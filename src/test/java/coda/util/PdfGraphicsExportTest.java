@@ -25,7 +25,9 @@ class PdfGraphicsExportTest {
     Path folder;
 
     private void assertVectorPage(File file, float width, float height) throws IOException {
-        PdfReader reader = new PdfReader(file.getPath());
+        // Avoid iText's memory-mapped file reader, which can retain a Windows
+        // file lock after close() and prevent @TempDir cleanup.
+        PdfReader reader = new PdfReader(Files.readAllBytes(file.toPath()));
         try {
             assertEquals(1, reader.getNumberOfPages());
             assertEquals(width, reader.getPageSize(1).getWidth(), 0.01);
