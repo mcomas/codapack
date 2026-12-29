@@ -16,8 +16,8 @@ options:
       coefficient equals the median and those that differ from it. It is computed with glmnet on the
       clr coordinates. $\textbf{L1-plr}$: penalty $\frac{1}{D-1}\sum_{i<j} |\beta^*_i - \beta^*_j|$
       on all pairwise log-ratios of the coefficients, which groups parts with equal coefficient; the
-      output lists these groups. L1-clr and L1-plr are solved exactly with an accelerated proximal
-      gradient algorithm. For multinomial responses, these penalties and coefficient summaries are
+      output lists these groups. L1-clr and L1-plr automatically select a solver as described in
+      Notes below. For multinomial responses, these penalties and coefficient summaries are
       applied separately to each category; this is not a group-lasso penalty across categories.
   - Lambda: >-
       $\textbf{1-SE rule}$ (default): the largest lambda whose cross-validation error is within one
@@ -28,8 +28,8 @@ options:
       stratified; each category needs at least three observations. If necessary, the fold count is
       reduced to the smallest category count and the reduction is reported. The CV error is mean
       squared error for a real response, binomial deviance for two categories, and multinomial
-      deviance for more categories. Unavailable or non-converged multinomial paths are excluded from
-      lambda selection.
+      deviance for more categories. Unavailable or non-converged paths are excluded from lambda
+      selection. Gaussian L1-plr paths must also pass the primal-dual gap check in every training fold.
   - Fitted values: >-
       Adds fitted values for a real response, the fitted probability of the second category for a
       binary response, or one probability variable per category and a predicted-class variable for a
@@ -40,4 +40,32 @@ options:
       Move variables into or out of the selected list with &gt; and &lt;. Drag selected names to change
       their order. Reset clears the selection; in two-selector dialogs choose explanatory and
       response variables in their respective lists.
+notes: >-
+  For Gaussian and binary L1-clr models, smaller problems use an exact glmnet reformulation with
+  pairwise log-ratio contrasts. This is the L1-clr penalty, not the L1-plr penalty. The pairwise
+  design is used up to 5,000 contrasts when its estimated design and coefficient-path storage
+  fits within 64 MiB. Larger Gaussian problems use a glmnet augmented-design approximation;
+  candidate coefficients are adjusted over their active parts to preserve zeros and the
+  zero-sum representation, and are checked against the original constrained objective with
+  stationarity tolerance 1e-4. Inaccurate or incomplete fits are refined with the exact proximal
+  solver. Larger binary models and all multinomial L1-clr models use the exact proximal solver.
+  The output identifies the solver used at the selected lambda and reports exact proximal
+  fits/refinements in the full-data and cross-validation paths. Lambda always uses mean loss
+  plus the selected penalty. Each validation fold computes its own training intercept and
+  centering; the Gaussian pseudo-observation is included only in training, never in the
+  validation error. The proximal zero-sum step uses linear storage rather than a quadratic
+  matrix, which also accelerates the multinomial models.
+  <br><br>
+  Gaussian and binary L1-plr models use glmnet with all normalized subset balances for small
+  compositions: at most 13 parts (4,095 balances), with estimated dictionary, design and
+  coefficient-path storage within 64 MiB. Larger problems and failed glmnet fits use the exact
+  isotonic proximal solver. This reformulation preserves the normalized L1-plr penalty
+  (the sum of pairwise coefficient differences divided by D-1), including its lambda scale.
+  Gaussian fits require a primal-dual gap no larger than 1e-6 times the greater of 1 and the
+  absolute mean-loss objective. The dual bound prices all subset balances by sorting the
+  gradient, without constructing them. Failed certificates trigger tighter proximal solves;
+  models that still fail in the full data or any training fold are excluded from lambda
+  selection. The output shows the selected solver, its gap and the maximum training-fold gap
+  at the selected lambda. Binary models use a logistic stationarity check; multinomial L1-plr
+  keeps the joint proximal solver. The Gaussian gap formula is used only for Gaussian responses.
 references: 'Saperas-Riera, J.; Mateu-Figueras, G.; Martín-Fernández, J.A. \"Lp-norm for compositional data: exploring the CoDa L1-norm in penalised regression.\" Mathematics 12(9) (2024): 1388. Saperas-Riera, J.; Mateu-Figueras, G.; Martín-Fernández, J.A. \"Lasso regression method for a compositional covariate regularised by the norm L1 pairwise logratio.\" Journal of Geochemical Exploration 255 (2023): 107327. Lin, W.; Shi, P.; Feng, R.; Li, H. \"Variable selection in regression with compositional covariates.\" Biometrika 101(4) (2014): 785-797. Friedman, J.; Hastie, T.; Tibshirani, R. \"Regularization paths for generalized linear models via coordinate descent.\" Journal of Statistical Software 33(1) (2010): 1-22.'

@@ -13,6 +13,8 @@ on:
       - '.github/workflows/macos-installer.yml'
       - 'tools/macos/**'
       - 'tools/tests/test_lasso_multinomial.R'
+      - 'tools/tests/test_lasso_clr_glmnet.R'
+      - 'tools/tests/test_lasso_plr_glmnet.R'
       - 'build_app.sh'
       - 'build_dmg.sh'
       - 'build-codapack-macos'

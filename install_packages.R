@@ -20,6 +20,7 @@ required_packages = c(
   'cluster',
   'mclust',
   'glmnet',
+  'Matrix',         # Sparse pairwise design for L1-clr
   'MASS',
   'nnet',
   'knitr'

@@ -8,6 +8,7 @@
     "cluster": "0.0",
     "mclust": "0.0",
     "glmnet": "0.0",
+    "Matrix": "0.0",
     "MASS": "0.0",
     "nnet": "0.0",
     "knitr": "0.0"

@@ -7,6 +7,8 @@ on:
       - '.github/workflows/windows-installer.yml'
       - 'tools/windows/**'
       - 'tools/tests/test_lasso_multinomial.R'
+      - 'tools/tests/test_lasso_clr_glmnet.R'
+      - 'tools/tests/test_lasso_plr_glmnet.R'
       - 'codapack_launch4j.xml'
       - 'codapack_installer.iss'
       - 'pom.xml'

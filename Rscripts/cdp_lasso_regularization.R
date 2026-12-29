@@ -26,8 +26,13 @@
 # L1-coda is solved with glmnet on clr(x): clr rows sum to zero, so adding a
 # constant m to all coefficients does not change the fit, and the lasso
 # penalty sum_j |beta*_j - m| is minimised at m = median(beta*).
-# L1-clr and L1-plr are solved exactly with an accelerated proximal gradient
-# algorithm (FISTA), whose proximal steps have closed forms.
+# L1-clr uses an exact pairwise glmnet representation when its design fits the
+# memory budget. Large Gaussian problems use a checked augmented-design
+# approximation, with exact proximal refinement if necessary. Large binomial
+# and all multinomial L1-clr fits use the exact proximal solver. L1-plr uses
+# all normalized balance atoms for small Gaussian/binomial problems and the
+# proximal solver for larger ones. Gaussian L1-plr fits require a dual-gap
+# certificate; multinomial L1-plr continues to use the joint proximal solver.
 
 cdp_check = function(){
   if(!exists('X')) return("No data has been selected")
@@ -78,13 +83,24 @@ cdp_stratified_folds = function(group, requested){
 # exactly between two of its knots.
 cdp_penalty_zero_sum = function(b) sum(abs(b))
 cdp_prox_zero_sum = function(v, t){
-  knots = sort(c(v - t, v + t))
-  d = outer(v, knots, "-")
-  f = colSums(pmax(d - t, 0) - pmax(-d - t, 0))
-  i = max(which(f >= 0))
-  mu = knots[i]
-  if(f[i] > 0 && i < length(knots)){
-    mu = knots[i] + f[i] * (knots[i + 1] - knots[i]) / (f[i] - f[i + 1])
+  D = length(v)
+  if(t == 0) return(v - mean(v))
+  # Sweep the 2D knots of sum(S(v-mu,t)). Its slope starts at -D,
+  # increases by one at v-t and decreases by one at v+t. This replaces
+  # the old D-by-2D outer product with O(D) storage and O(D log D) work.
+  events = c(v - t, v + t)
+  o = order(events)
+  knots = events[o]
+  slopes = -D + cumsum(c(rep(1, D), rep(-1, D))[o])
+  first = sum(v - knots[1] - t)
+  f = c(first, first + cumsum(slopes[-length(slopes)] * diff(knots)))
+  i = which(f <= 0)[1]
+  if(is.na(i)){
+    # Guard against cancellation for extremely uneven coefficient scales.
+    mu = stats::uniroot(function(m) sum(sign(v-m) * pmax(abs(v-m)-t, 0)),
+                         range(events), tol = 1e-12)$root
+  }else{
+    mu = if(i == 1 || f[i] == 0) knots[i] else knots[i-1] - f[i-1] / slopes[i-1]
   }
   w = v - mu
   sign(w) * pmax(abs(w) - t, 0)
@@ -104,6 +120,31 @@ cdp_prox_plr = function(v, t){
   b
 }
 
+# Dual norm of the NORMALIZED PLR penalty. Sorting the gradient prices all
+# subset balances, including ones never constructed: no exponential dictionary.
+cdp_plr_dual_norm = function(g){
+  D = length(g)
+  g = g - mean(g)
+  k = seq_len(D - 1)
+  max(0, cumsum(sort(g, decreasing = TRUE))[k] * (D - 1) / (k * (D - k)))
+}
+
+# Z and y are centered using TRAINING means. The intercept is optimized
+# separately. A dual-feasible centered residual gives a lower bound for the
+# original mean-loss problem, regardless of which solver produced b.
+cdp_plr_gaussian_certificate = function(Z, y, lambda, b){
+  residual = y - drop(Z %*% b)
+  if(any(!is.finite(residual)))
+    return(list(primal = Inf, dual = -Inf, gap = Inf, violation = Inf))
+  u = residual - mean(residual)
+  score = cdp_plr_dual_norm(drop(crossprod(Z, u)) / nrow(Z))
+  if(score > lambda) u = u * (lambda / score)
+  primal = mean(residual^2) / 2 + lambda * cdp_penalty_plr(b)
+  dual = mean(y * u) - mean(u^2) / 2
+  list(primal = primal, dual = dual, gap = max(0, primal - dual),
+       violation = max(0, score - lambda))
+}
+
 # Smallest lambda for which all coefficients are zero, given the gradient g
 # of the loss at b = 0 (sum(g) = 0).
 cdp_lambda_max = function(g, method){
@@ -111,9 +152,7 @@ cdp_lambda_max = function(g, method){
   # L1-plr: -g / lambda must be a subgradient at 0, i.e. a flow on the
   # complete graph with capacities 1/(D-1): the sum of the k largest
   # entries of -g is at most lambda * k (D - k) / (D - 1) for every k.
-  D = length(g)
-  k = seq_len(D - 1)
-  max(cumsum(sort(-g, decreasing = TRUE))[k] * (D - 1) / (k * (D - k)))
+  cdp_plr_dual_norm(g)
 }
 
 cdp_mean_loss = function(y, eta, family){
@@ -136,18 +175,20 @@ cdp_fit_prox = function(Z, y, family, lambda, a, b, L, prox, penalty,
     a_new = a_y - step * mean(r)
     b_new = prox(b_y - step * drop(crossprod(Z, r)) / n, step * lambda)
     obj_new = objective(a_new, b_new)
-    if(obj_new > obj_old){
+    if(obj_new > obj_old + 1e-12 * max(1, abs(obj_old))){
       # Restart the momentum when the objective increases
       s = 1; a_y = a_old; b_y = b_old
       next
     }
+    stationarity = L * max(abs(c(a_new - a_y, b_new - b_y)))
     s_new = (1 + sqrt(1 + 4 * s^2)) / 2
     a_y = a_new + (s - 1) / s_new * (a_new - a_old)
     b_y = b_new + (s - 1) / s_new * (b_new - b_old)
     change = max(abs(c(a_new - a_old, b_new - b_old)))
     a_old = a_new; b_old = b_new; s = s_new
     obj_old = obj_new
-    if(change <= tol * max(1, max(abs(b_new)))) return(list(a = a_new, b = b_new, converged = TRUE))
+    if(max(change, stationarity) <= tol * max(1, max(abs(b_new))))
+      return(list(a = a_new, b = b_new, converged = TRUE))
   }
   list(a = a_old, b = b_old, converged = FALSE)
 }
@@ -161,7 +202,8 @@ cdp_lambda_path = function(Z, y, family, method, nlambda = 50){
   n = nrow(Z)
   g = drop(crossprod(Z, cdp_null_model(y, family)$mu0 - y)) / n
   ratio = if(n > ncol(Z)) 1e-3 else 1e-2
-  cdp_lambda_max(g, method) * exp(seq(0, log(ratio), length.out = nlambda))
+  max(cdp_lambda_max(g, method), .Machine$double.eps) *
+    exp(seq(0, log(ratio), length.out = nlambda))
 }
 
 # Z: centred clr coordinates (rows and columns sum to zero).
@@ -195,6 +237,269 @@ cdp_cv_prox = function(Z, y, family, lambda, method, foldid){
     apply(eta, 2, function(e) 2 * cdp_mean_loss(y[!train], e, family))
   })
   list(cvm = rowMeans(errors), cvsd = apply(errors, 1, sd) / sqrt(K))
+}
+
+#### Fast Gaussian/binomial L1-clr paths ####
+
+cdp_clr_backend = function(n, D, nlambda = 50, family = 'gaussian'){
+  pairs = D * (D - 1) / 2
+  # Budget both the dense n-by-pairs design and a dense coefficient path.
+  # In particular, do not construct combn() or the design before this check.
+  affordable = pairs <= 5000 && 8 * pairs * (n + nlambda + 2) <= 64 * 1024^2
+  if(affordable) 'pairwise' else if(family == 'gaussian') 'augmented' else 'proximal'
+}
+
+cdp_lasso_glmnet = function(design, y, family, lambda, intercept){
+  args = list(x = design, y = y, family = family, lambda = lambda,
+              alpha = 1, standardize = FALSE, intercept = intercept)
+  # Support the glmnet versions in existing installations and newer runtimes.
+  settings = list(thresh = 1e-12, maxit = 100000)
+  if('control' %in% names(formals(glmnet::glmnet))) args$control = settings else
+    args = c(args, settings)
+  fit = suppressWarnings(do.call(glmnet::glmnet, args))
+  # A non-converged glmnet path can be silently truncated. Never interpolate
+  # missing models or use them in cross-validation; let the exact solver retry.
+  if(length(fit$lambda) != length(lambda) ||
+     any(abs(fit$lambda - lambda) > 1e-10 * pmax(1, abs(lambda))) ||
+     any(!is.finite(fit$a0)) || any(!is.finite(fit$beta)))
+    stop('Incomplete glmnet path')
+  fit
+}
+
+cdp_clr_stationarity = function(CLR, y, family, lambda, a, b){
+  eta = a + drop(CLR %*% b)
+  residual = if(family == 'gaussian') eta - y else plogis(eta) - y
+  gradient = drop(crossprod(CLR, residual)) / nrow(CLR)
+  if(any(!is.finite(residual)) || any(!is.finite(gradient))) return(Inf)
+  max(abs(mean(residual)), abs(b - cdp_prox_zero_sum(b - gradient, lambda)))
+}
+
+# All public path lambdas use mean loss + lambda * sum(abs(b)), just as the
+# existing solver. No division by n is needed in the pairwise glmnet call.
+cdp_clr_path = function(CLR, y, family, lambda = NULL, backend = 'auto',
+                        rho = 10 * nrow(CLR)){
+  n = nrow(CLR); D = ncol(CLR)
+  centers = colMeans(CLR)
+  Z = sweep(CLR, 2, centers)
+  if(is.null(lambda)) lambda = cdp_lambda_path(Z, y, family, 'L1-clr')
+  if(!length(lambda) || any(!is.finite(lambda)) || any(lambda < 0) ||
+     is.unsorted(-lambda, strictly = TRUE)) stop('Supply a decreasing, non-negative lambda path')
+  if(backend == 'auto') backend = cdp_clr_backend(n, D, length(lambda), family)
+  if(!backend %in% c('pairwise', 'augmented', 'proximal')) stop('Unknown L1-clr backend')
+  if(backend == 'augmented' && family != 'gaussian') stop('Augmented L1-clr requires a Gaussian response')
+  if(length(rho) != 1 || !is.finite(rho) || rho <= 0) stop('rho must be positive')
+  size = length(lambda)
+  result = list(a0 = rep(cdp_null_model(y, family)$a0, size),
+                beta = matrix(0, D, size, dimnames = list(colnames(CLR), NULL)),
+                lambda = lambda, converged = rep(FALSE, size),
+                backend = rep('proximal', size), constraint.error = rep(0, size))
+  varying = any(Z != 0)
+  candidate = if(backend == 'pairwise' && varying){
+    tryCatch({
+      ij = utils::combn(D, 2)
+      pairs = ncol(ij)
+      A = Matrix::sparseMatrix(i = as.vector(ij), j = rep(seq_len(pairs), each = 2),
+                               x = rep(c(0.5, -0.5), pairs), dims = c(D, pairs))
+      design = as.matrix(CLR %*% A)
+      # glmnet requires at least two columns, including for a two-part composition.
+      if(pairs == 1) design = cbind(design, 0)
+      fit = cdp_lasso_glmnet(design, y, family, lambda, TRUE)
+      list(a0 = fit$a0, beta = as.matrix(A %*% fit$beta[seq_len(pairs),,drop = FALSE]))
+    }, error = function(error) NULL)
+  }else if(backend == 'augmented' && varying && stats::sd(y) > 0){
+    tryCatch({
+      design = rbind(rep(sqrt(rho), D), Z)
+      # Multiplying glmnet's mean augmented loss by (n+1)/n gives our
+      # objective, with rho/(2n) * sum(b)^2 as the additional penalty.
+      fit = cdp_lasso_glmnet(design, c(0, y - mean(y)), family, lambda * n / (n + 1), FALSE)
+      beta = as.matrix(fit$beta)
+      list(a0 = mean(y) - drop(centers %*% beta), beta = beta)
+    }, error = function(error) NULL)
+  }else NULL
+  if(!is.null(candidate)){
+    for(i in seq_len(size)){
+      b = candidate$beta[,i]
+      error = abs(sum(b))
+      # Canonicalize over the active coefficients only: preserve the zero
+      # coefficients used for part selection. Reject any inaccurate projected
+      # candidate by checking the original constrained objective's KKT mapping.
+      active = which(b != 0)
+      if(length(active)) b[active] = b[active] - sum(b) / length(active)
+      a = if(family == 'gaussian') mean(y) - sum(centers * b) else candidate$a0[i]
+      residual = cdp_clr_stationarity(CLR, y, family, lambda[i], a, b)
+      result$beta[,i] = b; result$a0[i] = a
+      result$constraint.error[i] = error
+      tolerance = if(backend == 'augmented') 1e-4 else 1e-6
+      result$converged[i] = error <= 1e-3 * max(1, sum(abs(b))) &&
+                            residual <= tolerance * max(1, lambda[i])
+      if(result$converged[i]) result$backend[i] = backend
+    }
+  }
+  retry = which(!result$converged)
+  if(length(retry)){
+    # Warm-start exact refinement from the approximate fit when available.
+    # No quadratic-size pairwise design is created by this fallback.
+    L = svd(cbind(1, Z), nu = 0, nv = 0)$d[1]^2 / n
+    if(family == 'binomial') L = L / 4
+    for(i in retry){
+      b = result$beta[,i]
+      a = result$a0[i] + sum(centers * b)
+      fit = cdp_fit_prox(Z, y, family, lambda[i], a, b, L,
+                          cdp_prox_zero_sum, cdp_penalty_zero_sum)
+      result$beta[,i] = fit$b
+      result$a0[i] = fit$a - sum(centers * fit$b)
+      result$converged[i] = fit$converged
+    }
+  }
+  result
+}
+
+#### L1-plr: all balances when affordable, certified proximal fits otherwise ####
+
+cdp_plr_backend = function(n, D, nlambda = 50, family = 'gaussian'){
+  # 2^(D-1)-1 grows exponentially: check the hard cap BEFORE enumerating.
+  if(D > 13) return('proximal')
+  atoms = 2^(D - 1) - 1
+  if(8 * atoms * (n + D + nlambda + 2) <= 64 * 1024^2) 'balances' else 'proximal'
+}
+
+cdp_plr_atoms = function(D){
+  if(D < 2 || D > 13) stop('All-balance dictionary requires 2 to 13 parts')
+  # Canonical subsets contain part 1, but exclude the full set. Complements
+  # are their negatives and are represented by signed lasso coefficients.
+  masks = seq.int(0L, as.integer(2^(D - 1) - 2))
+  A = matrix(0, D, length(masks))
+  A[1,] = 1
+  for(j in seq.int(2, D)) A[j,] = bitwAnd(masks, bitwShiftL(1L, j - 2L)) != 0L
+  k = colSums(A)
+  A = sweep(A, 2, k / D)
+  # Each atom has unit TV/(D-1), so glmnet uses CoDaPack's lambda directly.
+  # This accounts for both the n and (D-1) factors in the prototype's scale.
+  sweep(A, 2, k * (D - k) / (D - 1), '/')
+}
+
+cdp_plr_stationarity = function(CLR, y, lambda, a, b){
+  residual = plogis(a + drop(CLR %*% b)) - y
+  gradient = drop(crossprod(CLR, residual)) / nrow(CLR)
+  if(any(!is.finite(gradient))) return(Inf)
+  max(abs(mean(residual)), abs(b - cdp_prox_plr(b - gradient, lambda)))
+}
+
+cdp_plr_path = function(CLR, y, family, lambda = NULL, backend = 'auto', gap.tol = 1e-6){
+  n = nrow(CLR); D = ncol(CLR)
+  centers = colMeans(CLR)
+  Z = sweep(CLR, 2, centers)
+  centered_y = y - mean(y)
+  if(is.null(lambda)) lambda = cdp_lambda_path(Z, y, family, 'L1-plr')
+  if(!length(lambda) || any(!is.finite(lambda)) || any(lambda <= 0) ||
+     is.unsorted(-lambda, strictly = TRUE)) stop('Supply a decreasing, positive lambda path')
+  if(length(gap.tol) != 1 || !is.finite(gap.tol) || gap.tol <= 0) stop('Invalid dual-gap tolerance')
+  policy = cdp_plr_backend(n, D, length(lambda), family)
+  if(backend == 'auto') backend = policy
+  if(!backend %in% c('balances', 'proximal')) stop('Unknown L1-plr backend')
+  if(backend == 'balances' && policy != 'balances') stop('All-balance dictionary exceeds memory/part limits')
+  size = length(lambda)
+  result = list(a0 = rep(cdp_null_model(y, family)$a0, size),
+                beta = matrix(0, D, size, dimnames = list(colnames(CLR), NULL)),
+                lambda = lambda, converged = rep(FALSE, size),
+                backend = rep('proximal', size), dual.gap = rep(NA_real_, size),
+                primal = rep(NA_real_, size))
+  candidate = if(backend == 'balances' && any(Z != 0)){
+    tryCatch({
+      A = cdp_plr_atoms(D)
+      design = Z %*% A
+      atoms = ncol(A)
+      if(atoms == 1) design = cbind(design, 0)
+      fit = cdp_lasso_glmnet(design, if(family == 'gaussian') centered_y else y,
+                             family, lambda, TRUE)
+      list(beta = as.matrix(A %*% fit$beta[seq_len(atoms),,drop = FALSE]), a0 = fit$a0)
+    }, error = function(error) NULL)
+  }else NULL
+  # Compute the proximal step size only if a model needs that solver.
+  L = NULL
+  for(i in seq_len(size)){
+    b = if(!is.null(candidate)) candidate$beta[,i] else
+      if(i > 1) result$beta[,i-1] else rep(0, D)
+    b = b - mean(b)
+    a = if(family == 'gaussian') 0 else if(!is.null(candidate)) candidate$a0[i] else
+      if(i > 1) result$a0[i-1] + sum(centers * b) else cdp_null_model(y, family)$a0
+    acceptable = function(){
+      zero_sum = abs(sum(b)) <= 1e-9 * max(1, sum(abs(b)))
+      if(family == 'gaussian'){
+        certificate = cdp_plr_gaussian_certificate(Z, centered_y, lambda[i], b)
+        result$dual.gap[i] <<- certificate$gap
+        result$primal[i] <<- certificate$primal
+        zero_sum && is.finite(certificate$gap) &&
+          certificate$gap <= gap.tol * max(1, abs(certificate$primal))
+      }else{
+        zero_sum && cdp_plr_stationarity(Z, y, lambda[i], a, b) <= 1e-6 * max(1, lambda[i])
+      }
+    }
+    if(!is.null(candidate) && acceptable()){
+      result$backend[i] = 'balances'
+      result$converged[i] = TRUE
+    }else{
+      if(is.null(L)){
+        L = svd(cbind(1, Z), nu = 0, nv = 0)$d[1]^2 / n
+        if(family == 'binomial') L = L / 4
+      }
+      # Tighter warm-started solves are used only when the certificate still
+      # fails. Global feasibility alone is insufficient to declare convergence.
+      for(tolerance in c(1e-7, 1e-9, 1e-11)){
+        fit = cdp_fit_prox(Z, if(family == 'gaussian') centered_y else y, family,
+                            lambda[i], a, b, L, cdp_prox_plr, cdp_penalty_plr, tol = tolerance)
+        b = fit$b - mean(fit$b)
+        a = if(family == 'gaussian') 0 else fit$a
+        if(acceptable()){
+          result$converged[i] = TRUE
+          break
+        }
+      }
+    }
+    result$beta[,i] = b
+    result$a0[i] = a + if(family == 'gaussian') mean(y) - sum(centers * b) else -sum(centers * b)
+  }
+  result
+}
+
+# Both scalar-response penalties share held-out scoring and path filtering.
+cdp_lasso_cv = function(CLR, y, family, foldid, lambda = NULL, method = 'L1-clr'){
+  fit_path = if(method == 'L1-clr') cdp_clr_path else cdp_plr_path
+  choose_backend = if(method == 'L1-clr') cdp_clr_backend else cdp_plr_backend
+  fit = fit_path(CLR, y, family, lambda)
+  lambda = fit$lambda
+  # Keep the same backend policy across folds; the size of the full data
+  # determines affordability, while centering/rho depend only on training data.
+  backend = choose_backend(nrow(CLR), ncol(CLR), length(lambda), family)
+  loss = matrix(NA_real_, nrow(CLR), length(lambda))
+  preval = loss
+  usable = fit$converged
+  fallbacks = 0L
+  cv_gap = rep(NA_real_, length(lambda))
+  if(method == 'L1-plr' && family == 'gaussian') cv_gap[] = 0
+  for(fold in seq_len(max(foldid))){
+    train = foldid != fold
+    validation = fit_path(CLR[train,,drop = FALSE], y[train], family, lambda, backend)
+    usable = usable & validation$converged
+    fallbacks = fallbacks + sum(validation$backend == 'proximal')
+    if(method == 'L1-plr' && family == 'gaussian') cv_gap = pmax(cv_gap, validation$dual.gap)
+    eta = sweep(CLR[!train,,drop = FALSE] %*% validation$beta, 2, validation$a0, '+')
+    preval[!train,] = eta
+    loss[!train,] = vapply(seq_along(lambda), function(i){
+      if(family == 'gaussian') (y[!train] - eta[,i])^2 else
+        2 * (log1p(exp(-abs(eta[,i]))) + pmax(eta[,i], 0) - y[!train] * eta[,i])
+    }, numeric(sum(!train)))
+  }
+  c(fit, cdp_lasso_cv_statistics(loss, foldid),
+    list(usable = usable, preval = preval, cv.fallbacks = fallbacks, cv.dual.gap = cv_gap))
+}
+
+cdp_clr_cv = function(CLR, y, family, foldid, lambda = NULL){
+  cdp_lasso_cv(CLR, y, family, foldid, lambda, 'L1-clr')
+}
+
+cdp_plr_cv = function(CLR, y, family, foldid, lambda = NULL){
+  cdp_lasso_cv(CLR, y, family, foldid, lambda, 'L1-plr')
 }
 
 # Groups of parts whose coefficients are equal (up to tol), as text lines.
@@ -331,11 +636,11 @@ cdp_multinomial_cv = function(CLR, y, method, foldid, lambda = NULL){
       loss[!train,i] = 2 * cdp_multinomial_loss(y[!train,,drop = FALSE], eta)
     }
   }
-  c(fit, cdp_multinomial_cv_statistics(loss, foldid),
+  c(fit, cdp_lasso_cv_statistics(loss, foldid),
     list(lambda = lambda, preval = preval, usable = converged))
 }
 
-cdp_multinomial_cv_statistics = function(loss, foldid){
+cdp_lasso_cv_statistics = function(loss, foldid){
   folds = max(foldid)
   cvm = colMeans(loss)
   fold_means = vapply(seq_len(folds), function(fold) colMeans(loss[foldid == fold,,drop = FALSE]),
@@ -364,7 +669,7 @@ cdp_multinomial_glmnet = function(CLR, y, categories, foldid){
   loss = vapply(seq_along(cv$lambda), function(i) 2 * cdp_multinomial_loss(y, preval[,,i]),
                  numeric(nrow(y)))
   c(list(lambda = cv$lambda, intercept = intercept, beta = beta, gamma = gamma,
-          preval = preval, usable = usable), cdp_multinomial_cv_statistics(loss, foldid))
+          preval = preval, usable = usable), cdp_lasso_cv_statistics(loss, foldid))
 }
 
 
@@ -374,6 +679,19 @@ cdp_lasso_svg = function(draw){
   on.exit(grDevices::dev.off())
   draw()
   path
+}
+
+# Segments also handle tiny CV errors: arrows() warns when a bar is shorter
+# than its minimum physical length, including near-perfect Gaussian fits.
+cdp_lasso_error_bars = function(x, mean, se){
+  visible = se > 0
+  if(any(visible)){
+    x = x[visible]; lower = mean[visible] - se[visible]; upper = mean[visible] + se[visible]
+    cap = diff(par('usr')[1:2]) * 0.005
+    segments(x, lower, x, upper, col = 'grey50')
+    segments(x - cap, lower, x + cap, lower, col = 'grey50')
+    segments(x - cap, upper, x + cap, upper, col = 'grey50')
+  }
 }
 
 cdp_analysis_multinomial = function(){
@@ -435,6 +753,8 @@ cdp_analysis_multinomial = function(){
 
   text_output = c('PENALIZED MULTINOMIAL REGRESSION WITH A COMPOSITIONAL EXPLANATORY VARIABLE',
     sprintf('Method: %s; the penalty is summed over categories (intercepts unpenalized)', method),
+    if(method == 'L1-clr') 'Solver: exact proximal solver with the optimized zero-sum step',
+    if(method == 'L1-plr') 'Solver: joint exact proximal solver with isotonic PLR steps',
     sprintf('Observations: %d, parts: %d, categories: %d, stratified CV folds: %d', n, D, K, max(foldid)),
     sprintf('Categories: %s', paste(categories, collapse = ', ')),
     if(any(probability_names != paste0(categories, '.p')))
@@ -475,9 +795,7 @@ cdp_analysis_multinomial = function(){
   graphs = c('Cross-validation' = cdp_lasso_svg(function(){
     plot(log(lambda), cvm, pch = 20, col = 'red', ylim = range(c(cvm - cvsd, cvm + cvsd)),
          xlab = 'log(lambda)', ylab = 'Multinomial deviance', main = 'Stratified cross-validation')
-    nonzero = cvsd > 0
-    if(any(nonzero)) arrows(log(lambda[nonzero]), cvm[nonzero] - cvsd[nonzero], log(lambda[nonzero]),
-                           cvm[nonzero] + cvsd[nonzero], length = 0.02, angle = 90, code = 3, col = 'grey50')
+    cdp_lasso_error_bars(log(lambda), cvm, cvsd)
     abline(v = log(lambda[c(minimum, one_se)]), lty = c(2, 3))
   }))
   for(k in seq_len(K)){
@@ -563,21 +881,17 @@ cdp_analysis = function(){
     A0 = cvfit$glmnet.fit$a0
     n_not_converged = 0
   }else{
-    method_text = if(method == 'L1-clr'){
-      "Method: L1-clr, zero-sum log-contrast lasso (penalty on the clr coefficients)"
-    }else{
-      "Method: L1-plr, penalty on all pairwise log-ratios of the coefficients"
-    }
-    centers = colMeans(CLR)
-    Z = sweep(CLR, 2, centers)
-    lambda = cdp_lambda_path(Z, y, family, method)
-    fit = cdp_path_prox(Z, y, family, lambda, method)
-    cv = cdp_cv_prox(Z, y, family, lambda, method, foldid)
-    cvm = cv$cvm; cvsd = cv$cvsd
-    BETA = fit$beta
-    # Intercept for the uncentred clr coordinates
-    A0 = fit$a0 - drop(centers %*% BETA)
-    n_not_converged = sum(!fit$converged)
+    method_text = if(method == 'L1-clr')
+      'Method: L1-clr, zero-sum log-contrast lasso (penalty on the clr coefficients)' else
+      'Method: L1-plr, penalty on all pairwise log-ratios of the coefficients'
+    fit = cdp_lasso_cv(CLR, y, family, foldid, method = method)
+    usable = which(fit$usable & is.finite(fit$cvm) & is.finite(fit$cvsd))
+    if(!length(usable)) stop('No lambda has complete, converged cross-validation fits. Try fewer parts or more observations.')
+    lambda = fit$lambda[usable]
+    cvm = fit$cvm[usable]; cvsd = fit$cvsd[usable]
+    BETA = fit$beta[,usable,drop = FALSE]
+    A0 = fit$a0[usable]
+    n_not_converged = 0
   }
   rownames(BETA) = parts
 
@@ -611,6 +925,25 @@ cdp_analysis = function(){
     capture.output(print(coef_table, row.names = FALSE, right = FALSE)),
     "")
 
+  if(method %in% c('L1-clr', 'L1-plr')){
+    backend_labels = if(method == 'L1-clr') c(pairwise = 'glmnet pairwise contrasts (exact L1-clr)',
+                       augmented = 'glmnet augmented design (approximate L1-clr, stationarity tolerance 1e-4)',
+                       proximal = 'exact proximal solver/refinement') else
+      c(balances = 'glmnet all balances (exact L1-plr)', proximal = 'exact proximal solver/refinement')
+    text_output = c(text_output,
+      paste('Solver at selected lambda:', backend_labels[fit$backend[usable[i_sel]]]),
+      sprintf('Complete, converged CV paths: %d of %d', length(usable), length(fit$lambda)),
+      sprintf('Exact proximal fits/refinements: %d full-data models; %d CV models.',
+              sum(fit$backend == 'proximal'), fit$cv.fallbacks),
+      sprintf('Sum of selected clr coefficients: %.3g', sum(beta)))
+    if(method == 'L1-plr' && family == 'gaussian'){
+      index = usable[i_sel]
+      text_output = c(text_output,
+        sprintf('Gaussian primal-dual gap (mean objective): %.3g; tolerance %.3g',
+                fit$dual.gap[index], 1e-6 * max(1, abs(fit$primal[index]))),
+        sprintf('Maximum validation-fold primal-dual gap at selected lambda: %.3g', fit$cv.dual.gap[index]))
+    }
+  }
   if(method == 'L1-clr'){
     selected = parts[abs(beta) > 1e-10]
     text_output = c(text_output,
@@ -673,7 +1006,7 @@ cdp_analysis = function(){
   }
   plot(loglambda, cvm, pch = 20, col = 'red', ylim = range(c(cvm - cvsd, cvm + cvsd)),
        xlab = 'log(lambda)', ylab = error_name, main = 'Cross-validation')
-  arrows(loglambda, cvm - cvsd, loglambda, cvm + cvsd, length = 0.02, angle = 90, code = 3, col = 'grey50')
+  cdp_lasso_error_bars(loglambda, cvm, cvsd)
   abline(v = loglambda[c(i_min, i_1se)], lty = c(2, 3))
   par(oldpar)
   dev.off()

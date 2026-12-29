@@ -186,3 +186,5 @@ for(method in c('L1-clr', 'L1-coda', 'L1-plr')){
   unlink(result$graph)
 }
 cat('PASS: multinomial penalties, glmnet agreement, stratified CV, held-out predictions, closure invariance, outputs, and Gaussian/binomial regression.\n')
+sys.source(file.path('tools', 'tests', 'test_lasso_clr_glmnet.R'), new.env(parent = globalenv()))
+sys.source(file.path('tools', 'tests', 'test_lasso_plr_glmnet.R'), new.env(parent = globalenv()))
