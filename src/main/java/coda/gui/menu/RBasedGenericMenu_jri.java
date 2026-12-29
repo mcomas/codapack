@@ -13,6 +13,7 @@ import coda.gui.output.OutputText;
 import coda.service.RAnalysisScriptService;
 import coda.service.RMatrixTransferService;
 import coda.util.AppLogger;
+import coda.util.PdfGraphicsExport;
 import coda.gui.utils.BinaryPartitionRowHeaders;
 import coda.gui.utils.BinaryPartitionSelect;
 import coda.gui.utils.PartitionTableLayout;
@@ -81,11 +82,6 @@ import javax.swing.SwingWorker;
 import javax.swing.table.TableModel;
 
 import org.apache.batik.swing.JSVGCanvas;
-
-import com.itextpdf.text.Document;
-import com.itextpdf.text.Image;
-import com.itextpdf.text.Rectangle;
-import com.itextpdf.text.pdf.PdfWriter;
 
 
 public class RBasedGenericMenu_jri extends AbstractMenuDialog{
@@ -785,7 +781,7 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
                         targetFile.toPath(),
                         StandardCopyOption.REPLACE_EXISTING);
             }else if(extension.equalsIgnoreCase("pdf")){
-                exportPdf(targetFile);
+                PdfGraphicsExport.writeSvg(new File(getSelectedFileName()), targetFile);
             }else if(extension.equalsIgnoreCase("jpg")){
                 exportJpeg(targetFile);
             }else if(extension.equalsIgnoreCase("png")){
@@ -828,24 +824,6 @@ public class RBasedGenericMenu_jri extends AbstractMenuDialog{
             } finally {
                 writer.dispose();
                 output.close();
-                image.flush();
-            }
-        }
-
-        private void exportPdf(File targetFile) throws Exception{
-            BufferedImage image = renderSelectedCanvasToImage();
-            int width = image.getWidth();
-            int height = image.getHeight();
-            Document document = new Document(new Rectangle(width, height));
-            PdfWriter writer = PdfWriter.getInstance(document, new FileOutputStream(targetFile));
-            try {
-                document.open();
-                Image pdfImage = Image.getInstance(image, null);
-                pdfImage.setAbsolutePosition(0, 0);
-                pdfImage.scaleAbsolute(width, height);
-                document.add(pdfImage);
-            } finally {
-                document.close();
                 image.flush();
             }
         }
